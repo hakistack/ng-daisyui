@@ -1,4 +1,4 @@
-import type { ComponentGroup, DocExample, DocPageMeta, DocProduct, DocSection, ExampleLevel, Localized } from './catalog.types';
+import type { ComponentGroup, DocExample, DocPageMeta, DocProduct, DocSection, DocStatus, ExampleLevel, Localized } from './catalog.types';
 
 /** Shorthand for an example tab. */
 const ex = (id: string, en: string, es: string, level?: ExampleLevel): DocExample => ({ id, label: { en, es }, level });
@@ -19,12 +19,12 @@ export const DOC_PAGES: readonly DocPageMeta[] = [
     title: l('Hakistack overview', 'Panorama de Hakistack'),
     icon: 'layers',
     summary: l(
-      'The Hakistack products — @hakistack/ng-daisyui and @hakistack/i18n — what each one does and how they relate.',
-      'Los productos de Hakistack —@hakistack/ng-daisyui y @hakistack/i18n—, qué hace cada uno y cómo se relacionan.',
+      'The Hakistack products — @hakistack/ng-daisyui, @hakistack/i18n and @hakistack/formspec — what each one does and how they relate.',
+      'Los productos de Hakistack —@hakistack/ng-daisyui, @hakistack/i18n y @hakistack/formspec—, qué hace cada uno y cómo se relacionan.',
     ),
     status: 'stable',
     hasContent: true,
-    keywords: ['hakistack', 'products', 'productos', 'packages', 'paquetes', 'ecosystem', 'ecosistema', 'i18n', 'monorepo'],
+    keywords: ['hakistack', 'products', 'productos', 'packages', 'paquetes', 'ecosystem', 'ecosistema', 'i18n', 'formspec', 'monorepo'],
   },
 
   // ── Getting started ─────────────────────────────────────────────────────
@@ -1346,6 +1346,340 @@ export const DOC_PAGES: readonly DocPageMeta[] = [
     keywords: ['api', 'reference', 'referencia', 'i18n', 'types', 'tipos', 'functions', 'funciones'],
   },
 
+  // ── @hakistack/formspec (+ @hakistack/formspec-angular) ────────────────
+  formspec(
+    'overview',
+    '/formspec',
+    'file-braces',
+    'beta',
+    l('Overview & installation', 'Panorama e instalación'),
+    l(
+      'Schema-driven forms without a framework: a JSON Schema contract with computed values and rules, a headless engine, and an optional Angular adapter.',
+      'Formularios guiados por un esquema, sin framework: un contrato JSON Schema con valores calculados y reglas, un motor headless y un adaptador opcional para Angular.',
+    ),
+    [
+      'formspec',
+      '@hakistack/formspec',
+      'schema forms',
+      'formularios por esquema',
+      'json schema',
+      'json forms',
+      'headless',
+      'install',
+      'instalar',
+      'quick start',
+    ],
+  ),
+  formspec(
+    'headless',
+    '/formspec/headless',
+    'cpu',
+    'beta',
+    l('Headless sessions', 'Sesiones headless'),
+    l(
+      'compileForm and createFormSession: validated writes, transactions, arrays, field state, validation, output policies, snapshots — in the browser, Node or a worker.',
+      'compileForm y createFormSession: escrituras validadas, transacciones, arrays, estado de cada campo, validación, políticas de salida y snapshots, en el navegador, Node o un worker.',
+    ),
+    [
+      'createFormSession',
+      'createFormSessionSync',
+      'compileForm',
+      'FormSession',
+      'setValue',
+      'transaction',
+      'validate',
+      'output',
+      'snapshot',
+      'restore',
+      'hiddenValues',
+      'sesión',
+    ],
+    {
+      areas: [
+        'formspec-session',
+        'formspec-engine',
+        'formspec-plan',
+        'formspec-validation',
+        'formspec-diagnostics',
+        'formspec-json',
+        'formspec-pointer',
+        'formspec-render',
+        'formspec-walk',
+      ],
+    },
+  ),
+  formspec(
+    'contracts',
+    '/formspec/contracts',
+    'braces',
+    'beta',
+    l('Contracts', 'Contratos'),
+    l(
+      'A form is three JSON documents: a JSON Schema 2020-12 data schema (with x-computed and x-rules), a JSON Forms UI schema and a versioned manifest.',
+      'Un formulario son tres documentos JSON: un esquema de datos JSON Schema 2020-12 (con x-computed y x-rules), un UI schema de JSON Forms y un manifiesto versionado.',
+    ),
+    [
+      'contract',
+      'contrato',
+      'schema',
+      'uiSchema',
+      'manifest',
+      'manifiesto',
+      'x-computed',
+      'x-rules',
+      'Categorization',
+      'rule',
+      'JSON Forms',
+    ],
+    { areas: ['formspec-contracts'], symbols: ['checkSchemaShape'] },
+  ),
+  formspec(
+    'expressions',
+    '/formspec/expressions',
+    'square-function',
+    'beta',
+    l('Computed values & rules', 'Valores calculados y reglas'),
+    l(
+      'The JSON expression language behind x-computed, x-rules and UI conditions: references, selectors over arrays and annotations, and every operation.',
+      'El lenguaje de expresiones JSON detrás de x-computed, x-rules y las condiciones de UI: referencias, selectores sobre arrays y anotaciones, y todas las operaciones.',
+    ),
+    [
+      'expression',
+      'expresión',
+      'computed',
+      'calculado',
+      'sum',
+      'count',
+      'lookup',
+      'cases',
+      'compare',
+      'ref',
+      'selector',
+      'where',
+      'conditional',
+      'condicional',
+      'SHOW',
+      'HIDE',
+    ],
+    { areas: ['formspec-expr'] },
+  ),
+  formspec(
+    'angular',
+    '/formspec/angular',
+    'component',
+    'experimental',
+    l('Angular adapter', 'Adaptador de Angular'),
+    l(
+      '@hakistack/formspec-angular: injectFormspecSession, <fs-form>, <fs-wizard>, provideFormspec, custom widgets, the Reactive Forms bridge and SSR.',
+      '@hakistack/formspec-angular: injectFormspecSession, <fs-form>, <fs-wizard>, provideFormspec, widgets propios, el puente con Reactive Forms y SSR.',
+    ),
+    [
+      '@hakistack/formspec-angular',
+      'injectFormspecSession',
+      'fs-form',
+      'fs-wizard',
+      'provideFormspec',
+      'FormspecSessionRef',
+      'widgets',
+      'bindFormControl',
+      'FsBindDirective',
+      'reactive forms',
+      'ssr',
+      'signals',
+    ],
+    { areas: ['formspec-angular', 'formspec-angular-forms'] },
+  ),
+  formspec(
+    'daisyui',
+    '/formspec/daisyui',
+    'paintbrush',
+    'experimental',
+    l('ng-daisyui look', 'Aspecto de ng-daisyui'),
+    l(
+      'provideFormspecDaisyUi() gives the renderer daisyUI classes, hk-select and hk-datepicker — and the Tailwind @source line it needs.',
+      'provideFormspecDaisyUi() le da al renderer clases de daisyUI, hk-select y hk-datepicker, y la línea @source de Tailwind que necesita.',
+    ),
+    ['provideFormspecDaisyUi', 'DAISYUI_CLASSES', 'daisyui', 'tailwind', '@source', 'hk-select', 'hk-datepicker', 'theme', 'tema'],
+    { areas: ['formspec-angular-daisyui'] },
+  ),
+  formspec(
+    'builder',
+    '/formspec/builder',
+    'pencil-ruler',
+    'experimental',
+    l('Builder core', 'Núcleo del builder'),
+    l(
+      'createBuilder: an immutable contract document edited through commands, with undo/redo, reference-safe renames and deletes, a palette and live diagnostics.',
+      'createBuilder: un documento de contrato inmutable que se edita con comandos, con deshacer/rehacer, renombrados y borrados que respetan las referencias, una paleta y diagnósticos en vivo.',
+    ),
+    [
+      'builder',
+      'createBuilder',
+      'commands',
+      'comandos',
+      'undo',
+      'redo',
+      'deshacer',
+      'palette',
+      'paleta',
+      'findReferences',
+      'visual editor',
+      'editor visual',
+    ],
+    { areas: ['formspec-builder', 'formspec-angular-builder'] },
+  ),
+  formspec(
+    'versioning',
+    '/formspec/versioning',
+    'git-compare-arrows',
+    'beta',
+    l('Versioning, migrations & OpenAPI', 'Versiones, migraciones y OpenAPI'),
+    l(
+      'Publish sealed contracts, diff two versions semantically, migrate stored data with a report, keep a registry, and export or import OpenAPI 3.1.',
+      'Publica contratos sellados, compara dos versiones semánticamente, migra datos guardados con un informe, mantén un registro y exporta o importa OpenAPI 3.1.',
+    ),
+    [
+      'diffContracts',
+      'migrateData',
+      'migrateSnapshot',
+      'publishContract',
+      'verifyContract',
+      'validateManifest',
+      'registry',
+      'registro',
+      'openapi',
+      'toOpenApi',
+      'fromOpenApi',
+      'breaking change',
+      'migración',
+    ],
+    { areas: ['formspec-versioning'] },
+  ),
+  formspec(
+    'performance',
+    '/formspec/performance',
+    'gauge',
+    'beta',
+    l('Engine modes & performance', 'Modos de motor y rendimiento'),
+    l(
+      'Measured numbers from 50 to 3,000 fields, and why TypeScript is the default engine: the Rust/WASM build measured slower.',
+      'Números medidos de 50 a 3.000 campos, y por qué TypeScript es el motor por defecto: la versión Rust/WASM resultó más lenta.',
+    ),
+    ['performance', 'rendimiento', 'benchmark', 'wasm', 'rust', 'engine', 'motor', 'auto', 'typescript', 'ENGINE_UNAVAILABLE', 'latency'],
+  ),
+  formspec(
+    'security',
+    '/formspec/security',
+    'shield-check',
+    'beta',
+    l('Security', 'Seguridad'),
+    l(
+      'Contracts and data are untrusted input: no code in contracts, prototype-pollution guards, no remote $ref, regex checks and size limits.',
+      'Los contratos y los datos son entradas no confiables: sin código en los contratos, protección contra prototype pollution, sin $ref remotos, revisión de regex y límites de tamaño.',
+    ),
+    [
+      'security',
+      'seguridad',
+      'untrusted',
+      'no confiable',
+      'redos',
+      'regex',
+      'prototype pollution',
+      '$ref',
+      'limits',
+      'DEFAULT_LIMITS',
+      'eval',
+    ],
+    { areas: ['formspec-security', 'formspec-limits'] },
+  ),
+  formspec(
+    'plugins',
+    '/formspec/plugins',
+    'puzzle',
+    'beta',
+    l('Plugins', 'Plugins'),
+    l(
+      'Add your own pure expression operations (x:name) and widget registrations; a contract can name a plugin but never load one.',
+      'Añade tus propias operaciones de expresión puras (x:nombre) y registros de widgets; un contrato puede nombrar un plugin pero nunca cargarlo.',
+    ),
+    ['plugin', 'FormspecPlugin', 'operations', 'operaciones', 'x:', 'extension', 'extensión', 'widget registry', 'custom operation'],
+    {
+      symbols: [
+        'FormspecPlugin',
+        'PluginOperation',
+        'PluginRequirement',
+        'createWidgetRegistry',
+        'DEFAULT_WIDGETS',
+        'WidgetRegistration',
+        'WidgetRegistry',
+        'WidgetResolution',
+        'WidgetTester',
+      ],
+    },
+  ),
+  formspec(
+    'migration',
+    '/formspec/migration',
+    'arrow-right-left',
+    'beta',
+    l('Coming from hk-dynamic-form', 'Si vienes de hk-dynamic-form'),
+    l(
+      'How createForm, field.* and showWhen map to a formspec contract, what cannot be converted, and how both coexist.',
+      'Cómo se traducen createForm, field.* y showWhen a un contrato de formspec, qué no se puede convertir y cómo conviven ambos.',
+    ),
+    [
+      'migration',
+      'migración',
+      'hk-dynamic-form',
+      'createForm',
+      'field',
+      'showWhen',
+      'requiredWhen',
+      'step',
+      'compatibility',
+      'compatibilidad',
+    ],
+    { symbols: ['fromDynamicFormConfig', 'DynamicFormConversion'] },
+  ),
+  {
+    id: 'formspec-lab',
+    route: '/formspec/lab',
+    section: 'formspec',
+    title: l('Formspec Lab', 'Laboratorio de formspec'),
+    icon: 'flask-conical',
+    summary: l(
+      'Live sessions on the example contracts: form and wizard views on one session, and an inspector for schema, data, output, issues, computed values, dependencies, engine and timings.',
+      'Sesiones en vivo sobre los contratos de ejemplo: vista de formulario y de asistente sobre una misma sesión, y un inspector de esquema, datos, salida, errores, valores calculados, dependencias, motor y tiempos.',
+    ),
+    status: 'experimental',
+    keywords: [
+      'lab',
+      'laboratorio',
+      'playground',
+      'demo',
+      'inspector',
+      'wizard',
+      'asistente',
+      'inspection',
+      'onboarding',
+      'contact',
+      'migrate',
+    ],
+  },
+  {
+    id: 'formspec-api',
+    route: '/api/formspec',
+    section: 'formspec',
+    title: l('API reference', 'Referencia de API'),
+    icon: 'braces',
+    summary: l(
+      'Every symbol exported by @hakistack/formspec and @hakistack/formspec-angular (with its forms, daisyui and builder entry points) — generated from the source.',
+      'Cada símbolo exportado por @hakistack/formspec y @hakistack/formspec-angular (con sus entry points forms, daisyui y builder), generado desde el código fuente.',
+    ),
+    status: 'beta',
+    keywords: ['api', 'reference', 'referencia', 'formspec', 'formspec-angular', 'entry point', 'types', 'tipos', 'functions', 'funciones'],
+  },
+
   // ── Contributing ────────────────────────────────────────────────────────
   {
     id: 'contributing',
@@ -1405,6 +1739,24 @@ function guide(slug: string, icon: string, title: Localized, summary: Localized,
   };
 }
 
+/**
+ * A long-form @hakistack/formspec page; its id is `formspec-<slug>` (content in content/articles). `api` assigns it
+ * public symbols of @hakistack/formspec / @hakistack/formspec-angular (manifest areas `formspec-<folder>` and
+ * `formspec-angular[-<entry>]`, see scripts/docs/api-extractor.mjs), listed on the page and linked from /api/formspec.
+ */
+function formspec(
+  slug: string,
+  route: string,
+  icon: string,
+  status: DocStatus,
+  title: Localized,
+  summary: Localized,
+  keywords: string[],
+  api: Pick<DocPageMeta, 'areas' | 'symbols'> = {},
+): DocPageMeta {
+  return { id: `formspec-${slug}`, route, section: 'formspec', title, icon, summary, status, hasContent: true, keywords, ...api };
+}
+
 function article(section: DocSection, slug: string, icon: string, title: Localized, summary: Localized, keywords: string[]): DocPageMeta {
   return {
     id: `${section}-${slug}`,
@@ -1429,6 +1781,7 @@ export const SECTION_ORDER: readonly DocSection[] = [
   'api',
   'architecture',
   'i18n',
+  'formspec',
   'contributing',
 ];
 
@@ -1442,6 +1795,7 @@ export const SECTION_TITLES: Record<DocSection, Localized> = {
   api: l('API reference', 'Referencia de API'),
   architecture: l('Architecture', 'Arquitectura'),
   i18n: l('Documentation', 'Documentación'),
+  formspec: l('Documentation', 'Documentación'),
   contributing: l('Contributing', 'Contribuir'),
 };
 
@@ -1456,6 +1810,7 @@ export const SECTION_PRODUCT: Record<DocSection, DocProduct> = {
   api: 'ng-daisyui',
   architecture: 'ng-daisyui',
   i18n: 'i18n',
+  formspec: 'formspec',
   contributing: 'hakistack',
 };
 
@@ -1464,6 +1819,7 @@ export const PRODUCT_TITLES: Record<DocProduct, string> = {
   hakistack: 'Hakistack',
   'ng-daisyui': '@hakistack/ng-daisyui',
   i18n: '@hakistack/i18n',
+  formspec: '@hakistack/formspec',
 };
 
 /** Short brand used in browser tab titles (`<page> · <brand>`). */
@@ -1471,6 +1827,7 @@ export const PRODUCT_BRANDS: Record<DocProduct, string> = {
   hakistack: 'Hakistack',
   'ng-daisyui': 'ng-daisyui',
   i18n: 'Hakistack i18n',
+  formspec: 'Hakistack formspec',
 };
 
 export function productOf(page: { readonly section: DocSection }): DocProduct {

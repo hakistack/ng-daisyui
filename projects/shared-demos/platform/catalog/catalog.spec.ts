@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderInline } from '../ui/rich-text';
 import { buildNavigation, buildSidebar, navOrder } from './navigation';
 import { DOC_PAGES, pageForUrl, productOf } from './pages';
-import { apiRoute, ownerPage, symbolProduct } from '../api/api-manifest.service';
+import { apiRoute, ownerPage, symbolImportPath, symbolProduct } from '../api/api-manifest.service';
 
 describe('docs catalog', () => {
   it('has unique ids and routes', () => {
@@ -33,6 +33,7 @@ describe('docs catalog', () => {
       ['hakistack', undefined],
       ['ng-daisyui', '@hakistack/ng-daisyui'],
       ['i18n', '@hakistack/i18n'],
+      ['formspec', '@hakistack/formspec'],
       ['hakistack', undefined],
     ]);
     expect(blocks[1].sections[0].section).toBe('getting-started');
@@ -46,12 +47,16 @@ describe('docs catalog', () => {
     expect(productOf(pageForUrl('/overview')!)).toBe('hakistack');
     expect(productOf(pageForUrl('/datagrid')!)).toBe('ng-daisyui');
     expect(productOf(pageForUrl('/i18n/runtime')!)).toBe('i18n');
+    expect(productOf(pageForUrl('/formspec/contracts')!)).toBe('formspec');
+    expect(pageForUrl('/formspec/lab')?.id).toBe('formspec-lab');
   });
 
   it('routes /api/i18n/* to the i18n API page and /api/* to the ng-daisyui one', () => {
     expect(pageForUrl('/api/i18n/translateSignal')?.id).toBe('i18n-api');
     expect(pageForUrl('/api/i18n')?.id).toBe('i18n-api');
     expect(pageForUrl('/api/DataGridComponent')?.id).toBe('api');
+    expect(pageForUrl('/api/formspec/createFormSession')?.id).toBe('formspec-api');
+    expect(pageForUrl('/api/formspec')?.id).toBe('formspec-api');
   });
 });
 
@@ -72,6 +77,30 @@ describe('API ownership across packages', () => {
     expect(apiRoute({ name: 'DataGridComponent' })).toBe('/api/DataGridComponent');
     expect(symbolProduct({ package: '@hakistack/i18n' })).toBe('i18n');
     expect(symbolProduct({})).toBe('ng-daisyui');
+  });
+
+  it('puts @hakistack/formspec and @hakistack/formspec-angular in one /api/formspec namespace', () => {
+    expect(apiRoute({ name: 'FormSession', package: '@hakistack/formspec' })).toBe('/api/formspec/FormSession');
+    expect(apiRoute({ name: 'FsBindDirective', package: '@hakistack/formspec-angular' })).toBe('/api/formspec/FsBindDirective');
+    expect(symbolProduct({ package: '@hakistack/formspec-angular' })).toBe('formspec');
+    expect(symbolImportPath({ package: '@hakistack/formspec-angular', entryPoint: '@hakistack/formspec-angular/forms' })).toBe(
+      '@hakistack/formspec-angular/forms',
+    );
+    expect(symbolImportPath({ package: '@hakistack/formspec' })).toBe('@hakistack/formspec');
+    expect(symbolImportPath({})).toBe('@hakistack/ng-daisyui');
+  });
+
+  it('gives formspec symbols to formspec pages only', () => {
+    const fa = '@hakistack/formspec-angular' as const;
+    expect(ownerPage({ name: 'createFormSession', area: 'formspec-engine', package: '@hakistack/formspec' }, pages)?.id).toBe(
+      'formspec-headless',
+    );
+    expect(ownerPage({ name: 'FsBindDirective', area: 'formspec-angular-forms', package: fa }, pages)?.id).toBe('formspec-angular');
+    // Explicit `symbols` beat the area (fromDynamicFormConfig lives in the daisyui entry point).
+    expect(ownerPage({ name: 'fromDynamicFormConfig', area: 'formspec-angular-daisyui', package: fa }, pages)?.id).toBe(
+      'formspec-migration',
+    );
+    expect(ownerPage({ name: 'createFormSession', area: 'formspec-engine' }, pages)).toBeUndefined();
   });
 });
 

@@ -179,13 +179,13 @@ function numberOp<T>(f: FilterConfig<T>): NumberOp | null {
   }
   if (f.operator === 'in' || f.operator === 'notIn') {
     if (!Array.isArray(f.value)) return null;
-    const values = (f.value as unknown[]).map((v) => Number(v)).filter((n) => Number.isFinite(n));
+    const values = (f.value as unknown[]).map(finiteNumber).filter((n): n is number => n !== null);
     if (values.length === 0) return null;
     return f.operator === 'in' ? { kind: 'in', values } : { kind: 'notIn', values };
   }
 
-  const value = Number(f.value);
-  if (!Number.isFinite(value)) return null;
+  const value = finiteNumber(f.value);
+  if (value === null) return null;
   switch (f.operator) {
     case 'equals':
       return { kind: 'eq', value };
@@ -369,6 +369,16 @@ function dateOf(v: unknown): number | null {
   if (v == null || v === '') return null;
   const t = new Date(v as string | number | Date).getTime();
   return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * A filter value as a finite number, or null when it is not one. Empty values (`''`, `null`, `undefined`)
+ * are null, not `Number('') === 0`: routing them to `eq 0` matched rows the JS path never matches.
+ */
+function finiteNumber(v: unknown): number | null {
+  if (v == null || (typeof v === 'string' && v.trim() === '')) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 function numberRange(v: unknown): [number, number] | null {

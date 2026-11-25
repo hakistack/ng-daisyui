@@ -1,0 +1,26 @@
+{
+  "name": "hk-consumer-smoke-formspec-angular",
+  "private": true,
+  "description": "Minimal Angular app that installs the packed @hakistack/formspec + @hakistack/formspec-angular tarballs WITHOUT ng-daisyui or @angular/forms, builds it and prerenders it on the server (SSR + hydration). Driven by scripts/consumer-smoke.mjs --package=formspec-angular.",
+  "type": "module",
+  "scripts": {
+    "build": "ng build"
+  },
+  "dependencies": {
+    "@angular/common": "~21.2.10",
+    "@angular/compiler": "~21.2.10",
+    "@angular/core": "~21.2.10",
+    "@angular/platform-browser": "~21.2.10",
+    "@angular/platform-server": "~21.2.10",
+    "@angular/router": "~21.2.10",
+    "@angular/ssr": "~21.2.6",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "~21.2.10",
+    "@angular/cli": "~21.2.6",
+    "@angular/compiler-cli": "~21.2.10",
+    "typescript": "~5.9.2"
+  }
+}

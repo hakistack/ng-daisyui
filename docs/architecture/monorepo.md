@@ -15,11 +15,12 @@ hakistack/ (repo; currently github.com/hakistack/ng-daisyui — rename prepared,
 ├── projects/                      Angular CLI workspace root (angular.json → newProjectRoot)
 │   ├── hakistack/
 │   │   ├── ng-daisyui/            PRODUCT  @hakistack/ng-daisyui — Angular UI library (+ Tailwind plugin, themes, schematics)
-│   │   └── i18n/                  PRODUCT  @hakistack/i18n — Transloco-based i18n (runtime, /engine, CLI, schematics)
+│   │   ├── i18n/                  PRODUCT  @hakistack/i18n — Transloco-based i18n (runtime, /engine, CLI, schematics)
+│   │   └── formspec/              PRODUCT  @hakistack/formspec — framework-agnostic schema forms engine (tsc, no Angular)
 │   ├── demo/                      APP      docs site (the official documentation)
 │   ├── shared-demos/              APP      docs platform + live examples shared by demo and demo-v4
 │   └── demo-v4/                   APP      compatibility harness: same demos on daisyUI 4 / Tailwind 3 (npm workspace)
-├── hakistack-engine/              PRIVATE  Cargo workspace: Rust kernels compiled to WASM for ng-daisyui
+├── hakistack-engine/              PRIVATE  Cargo workspace: Rust kernels (WASM for ng-daisyui; formspec-core/-wasm for formspec)
 ├── tests/
 │   ├── consumer-smoke/            packed @hakistack/ng-daisyui installed into a clean app
 │   └── consumer-smoke-i18n/       packed @hakistack/i18n installed into a clean app (no ng-daisyui)

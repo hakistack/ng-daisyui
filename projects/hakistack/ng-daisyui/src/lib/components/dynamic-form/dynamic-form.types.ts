@@ -93,6 +93,10 @@ export interface FormSelectOption<T = string> {
 export interface ConditionalLogic {
   readonly field: string;
   readonly operator: 'equals' | 'not-equals' | 'contains' | 'greater-than' | 'less-than' | 'in' | 'not-in' | 'function';
+  /**
+   * The value to compare the field with (or the predicate, for `function`). Dates compare by their time, so
+   * `greater-than` / `less-than` also order dates; arrays compare by content; a missing field value counts as `null`.
+   */
   readonly value: unknown | ((fieldValue: unknown, formValues: Record<string, unknown>, formGroup?: FormGroup) => boolean);
 }
 

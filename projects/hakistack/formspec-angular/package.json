@@ -1,0 +1,31 @@
+{
+  "name": "@hakistack/formspec-angular",
+  "version": "0.1.0",
+  "description": "Official Angular adapter for @hakistack/formspec: signal-based session bridge, headless renderer, wizard, Reactive Forms bridge and optional ng-daisyui widgets.",
+  "author": "Hakistack",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakistack/ng-daisyui.git",
+    "directory": "projects/hakistack/formspec-angular"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["angular", "forms", "json-schema", "json-forms", "signals", "formspec"],
+  "peerDependencies": {
+    "@angular/common": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/forms": "^21.0.0",
+    "@hakistack/formspec": "^0.1.0",
+    "@hakistack/ng-daisyui": "^0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/forms": { "optional": true },
+    "@hakistack/ng-daisyui": { "optional": true }
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

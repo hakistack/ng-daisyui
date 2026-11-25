@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ConditionEngine } from './condition-engine';
-import { FormFieldConfig } from './dynamic-form.types';
+import { ConditionalLogic, FormFieldConfig } from './dynamic-form.types';
 
 function field(key: string, partial: Partial<FormFieldConfig> = {}): FormFieldConfig {
   return {
@@ -93,6 +93,28 @@ describe('ConditionEngine — static evaluators (parity with FormUtils)', () => 
 
   it('returns true for an empty condition list', () => {
     expect(ConditionEngine.evaluateConditions([], values)).toBe(true);
+  });
+
+  it('compares dates by value and orders them with greater-than / less-than', () => {
+    const at = { start: new Date(2026, 0, 1) };
+    const check = (operator: ConditionalLogic['operator'], value: unknown) =>
+      ConditionEngine.evaluateCondition({ field: 'start', operator, value }, at);
+    expect(check('equals', new Date(2026, 0, 1))).toBe(true);
+    expect(check('not-equals', null)).toBe(true);
+    expect(check('greater-than', new Date(2025, 11, 31))).toBe(true);
+    expect(check('less-than', new Date(2025, 11, 31))).toBe(false);
+    expect(check('in', [new Date(2025, 0, 1), new Date(2026, 0, 1)])).toBe(true);
+    expect(check('not-in', [new Date(2025, 0, 1)])).toBe(true);
+    // Predicates still receive the Date itself.
+    expect(check('function', (v: unknown) => v instanceof Date)).toBe(true);
+  });
+
+  it('treats a missing value as null, compares arrays by content and never matches NaN', () => {
+    expect(ConditionEngine.evaluateCondition({ field: 'missing', operator: 'equals', value: null }, values)).toBe(true);
+    expect(ConditionEngine.evaluateCondition({ field: 'tags', operator: 'equals', value: ['admin', 'beta'] }, values)).toBe(true);
+    expect(ConditionEngine.evaluateCondition({ field: 'tags', operator: 'equals', value: ['beta', 'admin'] }, values)).toBe(false);
+    expect(ConditionEngine.evaluateCondition({ field: 'n', operator: 'equals', value: NaN }, { n: NaN })).toBe(false);
+    expect(ConditionEngine.evaluateCondition({ field: 'n', operator: 'greater-than', value: 5 }, { n: Infinity })).toBe(true);
   });
 });
 

@@ -82,9 +82,30 @@ See [docs/maintenance/migration-guide.md](../../../docs/maintenance/migration-gu
   never emitted and is gone.
 - `SelectOption` is one type: `hk-select` works with `SelectOption<string>`, and the exported type gains the optional
   `id` the component already used.
+- Dynamic Form conditions (`showWhen` / `hideWhen` / `requiredWhen` / `disabledWhen`) use one value model in both
+  engines: a `Date` compares by its time (so `equals` matches the same day held in another object, and
+  `greater-than` / `less-than` order dates), arrays compare by content, and a missing value counts as `null`. In the
+  JS engine, `equals ['a']` against a field holding a new `['a']` array, or `equals null` on a field with no value, used
+  to be false; `in` with `NaN` no longer matches. `function` predicates still receive the raw value.
 
 ### Fixed
 
+- `hk-table` virtual-scroll layout: header and body columns share one `<colgroup>` and a minimum width, so narrow
+  containers scroll sideways instead of squeezing columns until text overflows into the next one; cells stay on one
+  line (rows have a fixed height, so wrapped text misplaced the scroll offsets). The container is the scrolling
+  element (CDK `cdkVirtualScrollingElement`) with a sticky header, and one ARIA table — or, with
+  `enableKeyboardNavigation`, the same `aria-activedescendant` grid as the CDK layout, scrolling to rows that are not
+  rendered yet. Hidden columns (`columnVisibility`) are now left out of the virtual and grouped layouts too.
+- `hk-editor`: disabling the form control, or toggling `disabled` / `readonly` after the editor has loaded, now makes
+  it non-editable (it stayed editable); toolbar buttons are enabled as soon as the editor is ready (they stayed
+  disabled until the first focus or edit).
+- Dynamic Form (WASM engine): `function` conditions are evaluated on the first value write; a first write that
+  changed nothing left them `false` while the JS engine evaluated them.
+- Dynamic Form (WASM engine): conditions on `Date` fields work — dates reached the engine as `null`, so "show X once
+  the date is set" (`not-equals null`) never showed X, and any two dates were equal; `Infinity` and `NaN` were also
+  treated as `null`.
+- Table engine routing: an empty number filter value (`''`, `null`) no longer becomes "equals 0", and empty entries
+  are dropped from `in` lists instead of becoming 0.
 - `hk-menu` (menu semantics): one Tab stop with roving tabindex; vertical menus use ↑ ↓ Home End and → / ← to enter
   and leave a group; menubars use ← → between top-level items, ↓ / ↑ to open a group on its first / last item, and
   ← → inside a submenu to move to the neighbouring top-level item (WAI-ARIA APG). Escape closes the current group.

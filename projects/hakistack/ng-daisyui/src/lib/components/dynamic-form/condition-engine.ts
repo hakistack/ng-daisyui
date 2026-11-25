@@ -25,6 +25,27 @@ import { FormGroup } from '@angular/forms';
 
 import { ConditionalLogic, FormFieldConfig } from './dynamic-form.types';
 
+/**
+ * The value model both condition engines share (this file and the WASM engine via `toWireValue`):
+ * `undefined` is `null`, a `Date` is its timestamp (so dates compare by value and work with
+ * `greater-than` / `less-than`), arrays are compared item by item. Everything else keeps
+ * strict-equality semantics (`NaN` never equals anything, as with `f64` in Rust).
+ */
+export function normalizeConditionValue(value: unknown): unknown {
+  if (value === undefined) return null;
+  if (value instanceof Date) return value.getTime();
+  if (Array.isArray(value)) return value.map(normalizeConditionValue);
+  return value;
+}
+
+/** Equality over normalized values: `===`, except arrays, which compare structurally. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
+  }
+  return a === b;
+}
+
 export class ConditionEngine {
   /** field-key → keys of *form fields* whose values it reads. */
   private readonly fieldDeps = new Map<string, ReadonlySet<string>>();
@@ -37,23 +58,29 @@ export class ConditionEngine {
 
   /** Evaluate a single condition against the current form values. */
   static evaluateCondition(condition: ConditionalLogic, formValues: Record<string, unknown>, formGroup?: FormGroup): boolean {
-    const fieldValue = formValues[condition.field];
-    const conditionValue = condition.value;
-
     if (condition.operator === 'function') {
-      if (typeof conditionValue !== 'function') return false;
+      const predicate = condition.value;
+      if (typeof predicate !== 'function') return false;
       try {
-        return (conditionValue as (v: unknown, vs: Record<string, unknown>, g?: FormGroup) => boolean)(fieldValue, formValues, formGroup);
+        // Predicates see the raw value (a Date stays a Date).
+        return (predicate as (v: unknown, vs: Record<string, unknown>, g?: FormGroup) => boolean)(
+          formValues[condition.field],
+          formValues,
+          formGroup,
+        );
       } catch {
         return false;
       }
     }
 
+    const fieldValue = normalizeConditionValue(formValues[condition.field]);
+    const conditionValue = normalizeConditionValue(condition.value);
+
     switch (condition.operator) {
       case 'equals':
-        return fieldValue === conditionValue;
+        return sameValue(fieldValue, conditionValue);
       case 'not-equals':
-        return fieldValue !== conditionValue;
+        return !sameValue(fieldValue, conditionValue);
       case 'contains':
         return typeof fieldValue === 'string' && typeof conditionValue === 'string' && fieldValue.includes(conditionValue);
       case 'greater-than':
@@ -61,9 +88,9 @@ export class ConditionEngine {
       case 'less-than':
         return typeof fieldValue === 'number' && typeof conditionValue === 'number' && fieldValue < conditionValue;
       case 'in':
-        return Array.isArray(conditionValue) && conditionValue.includes(fieldValue);
+        return Array.isArray(conditionValue) && conditionValue.some((item) => sameValue(item, fieldValue));
       case 'not-in':
-        return Array.isArray(conditionValue) && !conditionValue.includes(fieldValue);
+        return Array.isArray(conditionValue) && !conditionValue.some((item) => sameValue(item, fieldValue));
       default:
         return false;
     }

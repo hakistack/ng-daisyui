@@ -3,14 +3,17 @@ import { Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { CodeBlockComponent } from '../../shared/code-block.component';
 import {
+  API_PRODUCTS,
   ApiManifestService,
   KIND_LABELS,
   KIND_ORDER,
+  PRODUCT_PACKAGES,
   apiIndexRoute,
   apiRoute,
   ownerPage,
   sourceUrl,
-  symbolPackage,
+  symbolImportPath,
+  symbolProduct,
   type ApiProduct,
 } from '../api/api-manifest.service';
 import { PRODUCT_BRANDS, PRODUCT_TITLES } from '../catalog/pages';
@@ -46,12 +49,17 @@ const T = {
   notFound: { en: 'No exported symbol is called', es: 'Ningún símbolo exportado se llama' },
   backToIndex: { en: 'All symbols', es: 'Todos los símbolos' },
   package: { en: 'Package', es: 'Paquete' },
+  entryPoint: { en: 'Entry point', es: 'Entry point' },
   otherPackage: { en: 'Also in this repository:', es: 'También en este repositorio:' },
   noDescription: { en: 'No JSDoc description in the source yet.', es: 'Aún no tiene descripción JSDoc en el código.' },
   noMatches: { en: 'No symbols match.', es: 'Ningún símbolo coincide.' },
 };
 
-/** `/api` (index) and `/api/:name` (symbol detail) for ng-daisyui; `/api/i18n[/:name]` for @hakistack/i18n (route data `pkg`). */
+/**
+ * `/api` (index) and `/api/:name` (symbol detail) for ng-daisyui; `/api/i18n[/:name]` for @hakistack/i18n and
+ * `/api/formspec[/:name]` for @hakistack/formspec + @hakistack/formspec-angular (route data `pkg`). A namespace with
+ * several packages or entry points labels each symbol with its import path and can be filtered by it.
+ */
 @Component({
   selector: 'app-api-reference',
   imports: [RouterLink, CodeBlockComponent, LocalizePipe],
@@ -76,7 +84,7 @@ const T = {
               <h1 [id]="'api-' + s.name" class="text-3xl font-semibold font-mono tracking-tight break-all">{{ s.name }}</h1>
               <span class="badge badge-outline">{{ s.kind }}</span>
               <span class="badge badge-ghost font-mono"
-                ><span class="sr-only">{{ t.package | loc: lang() }}: </span>{{ packageName() }}</span
+                ><span class="sr-only">{{ t.package | loc: lang() }}: </span>{{ importPath(s) }}</span
               >
               @if (s.deprecated) {
                 <span class="badge badge-warning">{{ t.deprecated | loc: lang() }}</span>
@@ -286,7 +294,12 @@ const T = {
           <p class="text-base-content/80 max-w-3xl" [innerHTML]="inline(t.lead | loc: lang())"></p>
           <p class="text-sm">
             {{ t.otherPackage | loc: lang() }}
-            <a class="link link-primary font-mono" [routerLink]="otherIndex().route">{{ otherIndex().name }}</a>
+            @for (o of otherIndexes(); track o.route) {
+              @if (!$first) {
+                ·
+              }
+              <a class="link link-primary font-mono" [routerLink]="o.route">{{ o.name }}</a>
+            }
           </p>
         </header>
         <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -309,6 +322,17 @@ const T = {
               }
             </select>
           </label>
+          @if (importPaths().length > 1) {
+            <label class="flex items-center gap-2 text-sm">
+              <span>{{ t.entryPoint | loc: lang() }}</span>
+              <select class="select select-bordered select-sm font-mono" [value]="entry()" (change)="entry.set($any($event.target).value)">
+                <option value="">{{ t.all | loc: lang() }}</option>
+                @for (path of importPaths(); track path) {
+                  <option [value]="path">{{ path }}</option>
+                }
+              </select>
+            </label>
+          }
           <span class="text-sm text-base-content/70" role="status" aria-live="polite"
             >{{ filtered().length }} {{ t.results | loc: lang() }}</span
           >
@@ -322,6 +346,11 @@ const T = {
               @for (s of group.items; track s.name) {
                 <li class="min-w-0 py-1">
                   <a class="link link-hover font-mono text-sm text-primary" [routerLink]="route(s)">{{ s.name }}</a>
+                  @if (importPaths().length > 1 && importPath(s) !== importPaths()[0]) {
+                    <span class="ml-1 font-mono text-xs text-base-content/70"
+                      ><span class="sr-only">{{ t.entryPoint | loc: lang() }}: </span>{{ importPath(s) }}</span
+                    >
+                  }
                   @if (s.description) {
                     <span class="block text-xs text-base-content/70 truncate">{{ firstSentence(s.description) }}</span>
                   }
@@ -339,7 +368,7 @@ const T = {
 export class ApiReferenceComponent {
   /** Route param (component input binding). */
   readonly name = input<string>();
-  /** Route data: `'i18n'` on the @hakistack/i18n routes, absent for ng-daisyui. */
+  /** Route data: the API namespace (`'i18n'`, `'formspec'`); absent for ng-daisyui. */
   readonly pkg = input<string>();
 
   protected readonly manifest = inject(ApiManifestService);
@@ -351,15 +380,26 @@ export class ApiReferenceComponent {
   protected readonly kinds = KIND_ORDER;
   protected readonly query = signal('');
   protected readonly kind = signal<ApiSymbolKind | ''>('');
+  /** Import-path filter (namespaces with several packages / entry points); '' = all. */
+  protected readonly entry = signal('');
 
-  protected readonly product = computed<ApiProduct>(() => (this.pkg() === 'i18n' ? 'i18n' : 'ng-daisyui'));
+  protected readonly product = computed<ApiProduct>(() => API_PRODUCTS.find((p) => p !== 'ng-daisyui' && p === this.pkg()) ?? 'ng-daisyui');
   protected readonly packageName = computed(() => PRODUCT_TITLES[this.product()]);
   protected readonly indexRoute = computed(() => apiIndexRoute(this.product()));
-  protected readonly otherIndex = computed(() => {
-    const other: ApiProduct = this.product() === 'i18n' ? 'ng-daisyui' : 'i18n';
-    return { route: apiIndexRoute(other), name: PRODUCT_TITLES[other] };
-  });
+  protected readonly otherIndexes = computed(() =>
+    API_PRODUCTS.filter((p) => p !== this.product()).map((p) => ({ route: apiIndexRoute(p), name: PRODUCT_TITLES[p] })),
+  );
   protected readonly route = apiRoute;
+  protected readonly importPath = symbolImportPath;
+
+  /** Import paths of the namespace's symbols: packages in PRODUCT_PACKAGES order, each root before its entry points. */
+  protected readonly importPaths = computed(() => {
+    const product = this.product();
+    const packages = PRODUCT_PACKAGES[product];
+    const paths = new Set((this.manifest.symbols() ?? []).filter((s) => symbolProduct(s) === product).map(symbolImportPath));
+    const rank = (path: string) => packages.findIndex((pkg) => path === pkg || path.startsWith(`${pkg}/`));
+    return [...paths].sort((a, b) => rank(a) - rank(b) || a.length - b.length || a.localeCompare(b));
+  });
 
   protected readonly symbol = computed(() => {
     this.manifest.symbols();
@@ -374,10 +414,12 @@ export class ApiReferenceComponent {
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     const k = this.kind();
-    const pkg = this.packageName();
+    const product = this.product();
+    const entry = this.entry();
     return (this.manifest.symbols() ?? []).filter(
       (s) =>
-        symbolPackage(s) === pkg &&
+        symbolProduct(s) === product &&
+        (!entry || symbolImportPath(s) === entry) &&
         (!k || s.kind === k) &&
         (!q || s.name.toLowerCase().includes(q) || (s.description ?? '').toLowerCase().includes(q)),
     );
@@ -402,8 +444,7 @@ export class ApiReferenceComponent {
   }
   protected inline(text: string): string {
     // Link symbol names written as `Name` when this package exports them.
-    const product = this.product();
-    const names = product === 'i18n' ? this.manifest.i18nByName() : this.manifest.byName();
+    const names = this.manifest.names(this.product());
     return renderInline(text).replace(/<code class="hk-docs-code">([A-Za-z_][\w]*)<\/code>/g, (m, n: string) => {
       const target = names.get(n);
       return target && n !== this.name()
@@ -422,7 +463,7 @@ export class ApiReferenceComponent {
   protected importLine(s: ApiSymbol): string {
     const typeOnly = s.kind === 'interface' || s.kind === 'type';
     const line = (from: string) => `import ${typeOnly ? 'type ' : ''}{ ${s.name} } from '${from}';`;
-    const main = line(symbolPackage(s));
+    const main = line(symbolImportPath(s));
     // The authoring engine is also its own Angular-free entry point (what *.i18n.ts files and the CLI load).
     return s.area === 'i18n-engine' ? `${main}\n// or, without Angular (*.i18n.ts files, Node):\n${line('@hakistack/i18n/engine')}` : main;
   }

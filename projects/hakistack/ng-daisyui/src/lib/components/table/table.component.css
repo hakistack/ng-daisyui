@@ -107,31 +107,39 @@
    Virtual Scrolling
    ============================================================================ */
 
-/* Container holds the fixed header table + the scrolling viewport */
+/* The container is the scrolling element (cdkVirtualScrollingElement, `overflow: auto`); the header sticks to
+   its top and scrolls sideways together with the body, so both always line up. The scroll padding keeps a
+   row revealed by the keyboard grid from ending up under the sticky header. */
 .virtual-scroll-container {
-  position: relative;
-  overflow: hidden;
+  scroll-padding-top: 3rem;
 }
-
-/* Header table sits above the viewport, always visible */
-:host ::ng-deep .virtual-scroll-header-table {
-  position: relative;
+.virtual-scroll-header {
+  position: sticky;
+  top: 0;
   z-index: 4;
   background-color: var(--hk-color-base-100);
 }
 
-/* Hide the header in the body table (it's rendered separately above) */
-:host ::ng-deep .virtual-scroll-body-table thead {
-  display: none;
+/* One <colgroup> + fixed layout in both tables keeps header and body columns the same width. */
+:host ::ng-deep .virtual-scroll-table {
+  table-layout: fixed;
+  width: 100%;
 }
 
-/* Ensure body table columns match header table widths */
-:host ::ng-deep .virtual-scroll-body-table {
-  table-layout: fixed;
+/* Rows have a fixed height (the viewport's itemSize): cells stay on one line and truncate instead of
+   wrapping, which would make rows taller than CDK expects and misplace the scroll offsets. */
+:host ::ng-deep .virtual-scroll-table th,
+:host ::ng-deep .virtual-scroll-table td {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-
-:host ::ng-deep .virtual-scroll-header-table {
-  table-layout: fixed;
+:host ::ng-deep .virtual-scroll-table .hk-th-trigger {
+  min-width: 0;
+}
+:host ::ng-deep .virtual-scroll-table .hk-th-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ============================================================================
@@ -195,10 +203,13 @@
 
 /* The grid keeps focus and the active cell carries the visible indicator; before
    a cell is active, the grid itself shows the focus ring (WCAG 2.4.7). */
-:host table[role='grid'] {
+:host table[role='grid'],
+:host .virtual-scroll-container[role='grid'] {
   outline: none;
 }
-:host table[role='grid']:focus-visible:not([aria-activedescendant]) {
+:host .virtual-scroll-container[role='table']:focus-visible,
+:host table[role='grid']:focus-visible:not([aria-activedescendant]),
+:host .virtual-scroll-container[role='grid']:focus-visible:not([aria-activedescendant]) {
   outline: 2px solid var(--hk-color-primary);
   outline-offset: -2px;
 }
@@ -334,19 +345,19 @@
 }
 
 /* Level-specific background tinting */
-:host ::ng-deep tr[data-tree-level="1"] td {
+:host ::ng-deep tr[data-tree-level='1'] td {
   background-color: var(--hk-color-base-200-20);
 }
 
-:host ::ng-deep tr[data-tree-level="2"] td {
+:host ::ng-deep tr[data-tree-level='2'] td {
   background-color: var(--hk-color-base-200-35);
 }
 
-:host ::ng-deep tr[data-tree-level="3"] td {
+:host ::ng-deep tr[data-tree-level='3'] td {
   background-color: var(--hk-color-base-200-50);
 }
 
-:host ::ng-deep tr[data-tree-level="4"] td {
+:host ::ng-deep tr[data-tree-level='4'] td {
   background-color: var(--hk-color-base-200-60);
 }
 

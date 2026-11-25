@@ -14,6 +14,8 @@
  *                    (datagrid, forms, pdf), each with its own initial-JS budget in package.json.
  *   --package=ui   (default) @hakistack/ng-daisyui, template tests/consumer-smoke — run `npm run build:ui` first
  *   --package=i18n @hakistack/i18n, template tests/consumer-smoke-i18n — run `npm run build:i18n` first.
+ *   --package=formspec-angular  @hakistack/formspec-angular + its companion @hakistack/formspec, template
+ *                  tests/consumer-smoke-formspec-angular — run `npm run build:formspec build:formspec-angular` first.
  *                  Also runs the package's codegen CLI and proves ng-daisyui is not pulled in.
  */
 import { execSync, spawn } from 'node:child_process';
@@ -140,9 +142,23 @@ try {
   cpSync(template, app, { recursive: true, filter: (src) => !/node_modules|[\\/]dist$|\.angular/.test(src) });
   if (variant) cpSync(join(template, 'variants', `${variant}.ts`), join(app, 'src/main.ts'));
   run(`npm install --no-audit --no-fund --loglevel=error`, app);
-  run(`npm install --no-audit --no-fund --loglevel=error "${tgz}"`, app);
+  const companionTgzs = (product.companions ?? []).map((id) => {
+    const companionDist = join(root, getPackage(id).dist);
+    const name = execSync(`npm pack --pack-destination "${work}" --silent`, { cwd: companionDist, encoding: 'utf8' })
+      .trim()
+      .split('\n')
+      .pop();
+    return join(work, name);
+  });
+  run(`npm install --no-audit --no-fund --loglevel=error ${[...companionTgzs, tgz].map((t) => `"${t}"`).join(' ')}`, app);
 
-  if (!isUi) {
+  if (product.id === 'formspec-angular') {
+    // Optional peers stay optional: the main entry must build without ng-daisyui or @angular/forms.
+    for (const absent of ['@hakistack/ng-daisyui', '@angular/forms']) {
+      if (existsSync(join(app, 'node_modules', absent))) throw new Error(`${absent} was installed with @hakistack/formspec-angular`);
+    }
+    console.log('✓ installed without @hakistack/ng-daisyui and @angular/forms');
+  } else if (!isUi) {
     // Independence: installing @hakistack/i18n must not drag in the UI library.
     if (existsSync(join(app, 'node_modules/@hakistack/ng-daisyui'))) {
       throw new Error('@hakistack/ng-daisyui was installed as a dependency of @hakistack/i18n');
@@ -191,7 +207,23 @@ try {
       }
       console.log('  CSS check  : .input-sm and .input-primary present');
     }
-  } else {
+  } else if (product.id === 'formspec-angular') {
+    // SSR: the app is prerendered by @angular/ssr + @angular/platform-server (installed in the consumer only). The
+    // server-rendered HTML must contain the controls, the engine's computed value and hydration annotations.
+    const html = readFileSync(join(browser, 'index.html'), 'utf8');
+    const expectations = [
+      ['rendered control', 'data-pointer="/name"'],
+      ['seeded value', 'value="Ada"'],
+      ['computed output', /<output[^>]*>\s*6\s*<\/output>/],
+      ['wizard', 'fs-steps'],
+      ['hydration annotations', 'ngh='],
+    ];
+    for (const [label, pattern] of expectations) {
+      const ok = typeof pattern === 'string' ? html.includes(pattern) : pattern.test(html);
+      if (!ok) throw new Error(`prerendered index.html is missing the ${label} (${pattern})`);
+    }
+    console.log('  SSR check  : prerendered on the server with controls, computed value and hydration annotations');
+  } else if (product.id === 'i18n') {
     // The registry loader serves translations from memory: the Spanish string must be in the bundle.
     const jsText = js.map((f) => readFileSync(join(browser, f), 'utf8')).join('\n');
     if (!jsText.includes('Bienvenido')) throw new Error('the in-memory translation registry is missing from the bundle');

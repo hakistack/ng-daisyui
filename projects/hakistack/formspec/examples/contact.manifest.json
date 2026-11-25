@@ -1,0 +1,47 @@
+{
+  "formspec": "1",
+  "id": "examples.contact",
+  "version": "1.0.0",
+  "status": "draft",
+  "title": "Contact us",
+  "extensions": "1",
+  "operations": { "submit": "sendContactMessage" },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["name", "email", "topic", "message", "consent"],
+    "properties": {
+      "name": { "type": "string", "title": "Full name", "minLength": 2, "maxLength": 80 },
+      "email": { "type": "string", "title": "Email", "format": "email", "maxLength": 120 },
+      "preferredContact": { "type": "string", "title": "Preferred contact", "enum": ["email", "phone"], "default": "email" },
+      "phone": { "type": "string", "title": "Phone", "pattern": "^\\+?[0-9 ()-]{7,20}$" },
+      "topic": {
+        "type": "string",
+        "title": "Topic",
+        "oneOf": [
+          { "const": "sales", "title": "Sales" },
+          { "const": "support", "title": "Support" },
+          { "const": "other", "title": "Something else" }
+        ]
+      },
+      "message": { "type": "string", "title": "Message", "minLength": 10, "maxLength": 2000 },
+      "consent": { "type": "boolean", "title": "I agree to be contacted about this request", "const": true }
+    },
+    "if": { "properties": { "preferredContact": { "const": "phone" } }, "required": ["preferredContact"] },
+    "then": { "required": ["phone"] }
+  },
+  "uiSchema": {
+    "type": "VerticalLayout",
+    "elements": [
+      { "type": "HorizontalLayout", "elements": [
+        { "type": "Control", "scope": "#/properties/name" },
+        { "type": "Control", "scope": "#/properties/email" }
+      ] },
+      { "type": "Control", "scope": "#/properties/preferredContact", "options": { "widget": "radio" } },
+      { "type": "Control", "scope": "#/properties/phone", "rule": { "effect": "SHOW", "condition": { "scope": "#/properties/preferredContact", "schema": { "const": "phone" } } }, "options": { "hiddenValues": "exclude" } },
+      { "type": "Control", "scope": "#/properties/topic" },
+      { "type": "Control", "scope": "#/properties/message", "options": { "widget": "textarea", "help": "At least 10 characters." } },
+      { "type": "Control", "scope": "#/properties/consent" }
+    ]
+  }
+}

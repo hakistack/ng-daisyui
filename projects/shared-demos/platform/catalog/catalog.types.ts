@@ -33,6 +33,7 @@ export type DocSection =
   | 'api'
   | 'architecture'
   | 'i18n'
+  | 'formspec'
   | 'contributing';
 
 /**
@@ -40,7 +41,7 @@ export type DocSection =
  * contributing); the others are npm packages and get their own block in the sidebar.
  * Each section belongs to exactly one product (see SECTION_PRODUCT in pages.ts).
  */
-export type DocProduct = 'hakistack' | 'ng-daisyui' | 'i18n';
+export type DocProduct = 'hakistack' | 'ng-daisyui' | 'i18n' | 'formspec';
 
 export type ComponentGroup = 'forms' | 'data' | 'navigation' | 'feedback' | 'documents';
 

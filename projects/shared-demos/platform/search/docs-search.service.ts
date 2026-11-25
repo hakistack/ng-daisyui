@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { CommandPaletteItem } from '@hakistack/ng-daisyui';
-import { ApiManifestService, KIND_LABELS, apiRoute, symbolProduct } from '../api/api-manifest.service';
+import { ApiManifestService, KIND_LABELS, apiRoute, symbolImportPath, symbolProduct } from '../api/api-manifest.service';
 import { DOC_PAGES, SECTION_TITLES } from '../catalog/pages';
 import { DocsLocaleService, localize } from '../i18n/docs-locale.service';
 import { SearchDoc, buildIndex, search } from './docs-search';
@@ -52,15 +52,17 @@ export class DocsSearchService {
     }
 
     for (const s of this.manifest.symbols() ?? []) {
-      const i18n = symbolProduct(s) === 'i18n';
+      const product = symbolProduct(s);
+      // ng-daisyui is the default package; other symbols show where they are imported from.
+      const from = product === 'ng-daisyui' ? null : symbolImportPath(s);
       items.push({
-        // Names are unique per package, not across packages.
-        id: i18n ? `api:i18n:${s.name}` : `api:${s.name}`,
+        // Names are unique per product (API namespace), not across products.
+        id: product === 'ng-daisyui' ? `api:${s.name}` : `api:${product}:${s.name}`,
         group: 'api',
         rank: 2,
         label: s.name,
-        description: `${i18n ? '@hakistack/i18n · ' : ''}${localize(KIND_LABELS[s.kind], lang)}${s.description ? ' · ' + firstSentence(s.description) : ''}`,
-        keywords: [s.kind, s.area, ...(s.selector ? [s.selector] : []), ...(i18n ? ['i18n', '@hakistack/i18n'] : [])],
+        description: `${from ? `${from} · ` : ''}${localize(KIND_LABELS[s.kind], lang)}${s.description ? ' · ' + firstSentence(s.description) : ''}`,
+        keywords: [s.kind, s.area, ...(s.selector ? [s.selector] : []), ...(from ? [product, from] : [])],
         onSelect: go(apiRoute(s)),
       });
     }

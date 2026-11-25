@@ -1,0 +1,337 @@
+{
+  "suite": "Test-JSON-Schema-Acceptance-1.041",
+  "commit": "245a45abc90190c0bff04d97e6d2b541b4bb9f12",
+  "validator": "cfworker",
+  "summary": {
+    "required": {
+      "total": 1300,
+      "passed": 1268
+    },
+    "optional": {
+      "total": 160,
+      "passed": 153
+    },
+    "format": {
+      "total": 910,
+      "passed": 786
+    }
+  },
+  "files": {
+    "required/additionalProperties": {
+      "total": 21,
+      "passed": 21
+    },
+    "required/allOf": {
+      "total": 30,
+      "passed": 30
+    },
+    "required/anchor": {
+      "total": 8,
+      "passed": 8
+    },
+    "required/anyOf": {
+      "total": 18,
+      "passed": 18
+    },
+    "required/boolean_schema": {
+      "total": 18,
+      "passed": 18
+    },
+    "required/const": {
+      "total": 54,
+      "passed": 54
+    },
+    "required/contains": {
+      "total": 21,
+      "passed": 21
+    },
+    "required/content": {
+      "total": 18,
+      "passed": 18
+    },
+    "required/default": {
+      "total": 7,
+      "passed": 7
+    },
+    "required/defs": {
+      "total": 2,
+      "passed": 0
+    },
+    "required/dependentRequired": {
+      "total": 20,
+      "passed": 20
+    },
+    "required/dependentSchemas": {
+      "total": 20,
+      "passed": 20
+    },
+    "required/dynamicRef": {
+      "total": 44,
+      "passed": 24
+    },
+    "required/enum": {
+      "total": 53,
+      "passed": 53
+    },
+    "required/exclusiveMaximum": {
+      "total": 4,
+      "passed": 4
+    },
+    "required/exclusiveMinimum": {
+      "total": 4,
+      "passed": 4
+    },
+    "required/format": {
+      "total": 133,
+      "passed": 133
+    },
+    "required/if-then-else": {
+      "total": 30,
+      "passed": 30
+    },
+    "required/infinite-loop-detection": {
+      "total": 2,
+      "passed": 2
+    },
+    "required/items": {
+      "total": 29,
+      "passed": 29
+    },
+    "required/maxContains": {
+      "total": 14,
+      "passed": 14
+    },
+    "required/maxItems": {
+      "total": 6,
+      "passed": 6
+    },
+    "required/maxLength": {
+      "total": 7,
+      "passed": 7
+    },
+    "required/maxProperties": {
+      "total": 10,
+      "passed": 10
+    },
+    "required/maximum": {
+      "total": 8,
+      "passed": 8
+    },
+    "required/minContains": {
+      "total": 28,
+      "passed": 28
+    },
+    "required/minItems": {
+      "total": 6,
+      "passed": 6
+    },
+    "required/minLength": {
+      "total": 7,
+      "passed": 7
+    },
+    "required/minProperties": {
+      "total": 10,
+      "passed": 10
+    },
+    "required/minimum": {
+      "total": 11,
+      "passed": 11
+    },
+    "required/multipleOf": {
+      "total": 13,
+      "passed": 13
+    },
+    "required/not": {
+      "total": 40,
+      "passed": 40
+    },
+    "required/oneOf": {
+      "total": 27,
+      "passed": 27
+    },
+    "required/pattern": {
+      "total": 12,
+      "passed": 12
+    },
+    "required/patternProperties": {
+      "total": 26,
+      "passed": 26
+    },
+    "required/prefixItems": {
+      "total": 11,
+      "passed": 11
+    },
+    "required/properties": {
+      "total": 28,
+      "passed": 28
+    },
+    "required/propertyNames": {
+      "total": 22,
+      "passed": 22
+    },
+    "required/ref": {
+      "total": 79,
+      "passed": 76
+    },
+    "required/refRemote": {
+      "total": 31,
+      "passed": 27
+    },
+    "required/required": {
+      "total": 18,
+      "passed": 18
+    },
+    "required/type": {
+      "total": 80,
+      "passed": 80
+    },
+    "required/unevaluatedItems": {
+      "total": 71,
+      "passed": 70
+    },
+    "required/unevaluatedProperties": {
+      "total": 129,
+      "passed": 128
+    },
+    "required/uniqueItems": {
+      "total": 65,
+      "passed": 65
+    },
+    "required/vocabulary": {
+      "total": 5,
+      "passed": 4
+    },
+    "optional/anchor": {
+      "total": 4,
+      "passed": 4
+    },
+    "optional/bignum": {
+      "total": 11,
+      "passed": 11
+    },
+    "optional/cross-draft": {
+      "total": 1,
+      "passed": 0
+    },
+    "optional/dependencies-compatibility": {
+      "total": 36,
+      "passed": 36
+    },
+    "optional/dynamicRef": {
+      "total": 2,
+      "passed": 1
+    },
+    "optional/ecmascript-regex": {
+      "total": 74,
+      "passed": 74
+    },
+    "optional/float-overflow": {
+      "total": 1,
+      "passed": 1
+    },
+    "optional/id": {
+      "total": 3,
+      "passed": 3
+    },
+    "optional/no-schema": {
+      "total": 3,
+      "passed": 3
+    },
+    "optional/non-bmp-regex": {
+      "total": 12,
+      "passed": 12
+    },
+    "optional/refOfUnknownKeyword": {
+      "total": 10,
+      "passed": 8
+    },
+    "optional/unknownKeyword": {
+      "total": 3,
+      "passed": 0
+    },
+    "format/date-time": {
+      "total": 47,
+      "passed": 47
+    },
+    "format/date": {
+      "total": 81,
+      "passed": 81
+    },
+    "format/duration": {
+      "total": 51,
+      "passed": 51
+    },
+    "format/ecmascript-regex": {
+      "total": 12,
+      "passed": 12
+    },
+    "format/email": {
+      "total": 71,
+      "passed": 71
+    },
+    "format/hostname": {
+      "total": 66,
+      "passed": 43
+    },
+    "format/idn-email": {
+      "total": 24,
+      "passed": 16
+    },
+    "format/idn-hostname": {
+      "total": 101,
+      "passed": 43
+    },
+    "format/ipv4": {
+      "total": 41,
+      "passed": 41
+    },
+    "format/ipv6": {
+      "total": 51,
+      "passed": 51
+    },
+    "format/iri-reference": {
+      "total": 25,
+      "passed": 15
+    },
+    "format/iri": {
+      "total": 32,
+      "passed": 17
+    },
+    "format/json-pointer": {
+      "total": 40,
+      "passed": 40
+    },
+    "format/regex": {
+      "total": 18,
+      "passed": 18
+    },
+    "format/relative-json-pointer": {
+      "total": 31,
+      "passed": 31
+    },
+    "format/time": {
+      "total": 56,
+      "passed": 56
+    },
+    "format/unknown": {
+      "total": 7,
+      "passed": 7
+    },
+    "format/uri-reference": {
+      "total": 31,
+      "passed": 25
+    },
+    "format/uri-template": {
+      "total": 48,
+      "passed": 48
+    },
+    "format/uri": {
+      "total": 48,
+      "passed": 44
+    },
+    "format/uuid": {
+      "total": 29,
+      "passed": 29
+    }
+  }
+}

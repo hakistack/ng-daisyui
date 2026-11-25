@@ -43,21 +43,44 @@ const warn = (msg) => warnings.push(msg);
 
 // ── 1. API ──────────────────────────────────────────────────────────────
 // `symbols` = @hakistack/ng-daisyui (demo snippets, playgrounds and component defaults are checked against it only);
-// `allSymbols` adds @hakistack/i18n for ownership, links and the reports. Names are unique per package, not across.
+// `allSymbols` adds @hakistack/i18n, @hakistack/formspec and @hakistack/formspec-angular for ownership, links and the
+// reports. Each docs product is one API namespace (/api, /api/i18n, /api/formspec) — names are unique per namespace.
 const { symbols } = extractPublicApi(ROOT);
 const { symbols: i18nSymbols } = extractPublicApi(ROOT, 'i18n');
-const allSymbols = [...symbols, ...i18nSymbols];
-const isI18nSymbol = (s) => s.package === '@hakistack/i18n';
+const { symbols: formspecSymbols } = extractPublicApi(ROOT, 'formspec');
+const { symbols: formspecAngularSymbols } = extractPublicApi(ROOT, 'formspec-angular');
+const allSymbols = [...symbols, ...i18nSymbols, ...formspecSymbols, ...formspecAngularSymbols];
 const byName = new Map(symbols.map((s) => [s.name, s]));
-const i18nByName = new Map(i18nSymbols.map((s) => [s.name, s]));
+/** Same mapping as symbolProduct() in api-manifest.service.ts. */
+const PACKAGE_PRODUCT = { '@hakistack/i18n': 'i18n', '@hakistack/formspec': 'formspec', '@hakistack/formspec-angular': 'formspec' };
+const productOfSymbol = (s) => PACKAGE_PRODUCT[s.package] ?? 'ng-daisyui';
+/** API namespaces (docs products that publish an API): their symbols, packages and index route. */
+const API = {
+  'ng-daisyui': { list: symbols, pkg: '@hakistack/ng-daisyui', index: '/api' },
+  i18n: { list: i18nSymbols, pkg: '@hakistack/i18n', index: '/api/i18n' },
+  formspec: {
+    list: [...formspecSymbols, ...formspecAngularSymbols],
+    pkg: '@hakistack/formspec / @hakistack/formspec-angular',
+    index: '/api/formspec',
+  },
+};
+for (const [product, api] of Object.entries(API)) {
+  api.names = new Map();
+  for (const s of api.list) {
+    const other = api.names.get(s.name);
+    // One route per name: two packages of the same namespace must not export the same name.
+    if (other)
+      err(`api: "${s.name}" is exported by both ${other.package} and ${s.package} — names must be unique in /api namespace "${product}"`);
+    else api.names.set(s.name, s);
+  }
+}
 
 // ── 2. Catalog ──────────────────────────────────────────────────────────
 const { DOC_PAGES, productOf } = await jiti.import(resolve(ROOT, 'projects/shared-demos/platform/catalog/pages.ts'));
 const pageById = new Map(DOC_PAGES.map((p) => [p.id, p]));
-const isI18nPage = (p) => productOf(p) === 'i18n';
-// Same rule as ownerPage() in api-manifest.service.ts: a symbol is owned only by pages of its own package.
+// Same rule as ownerPage() in api-manifest.service.ts: a symbol is owned only by pages of its own product.
 const ownerOf = (s) => {
-  const candidates = DOC_PAGES.filter((p) => isI18nPage(p) === isI18nSymbol(s));
+  const candidates = DOC_PAGES.filter((p) => productOf(p) === productOfSymbol(s));
   return candidates.find((p) => p.symbols?.includes(s.name)) ?? candidates.find((p) => p.areas?.includes(s.area));
 };
 
@@ -68,9 +91,11 @@ for (const p of DOC_PAGES) {
   for (const field of ['title', 'summary']) {
     if (!p[field]?.en?.trim() || !p[field]?.es?.trim()) err(`catalog: page "${p.id}" is missing ${field} in en or es`);
   }
-  const own = isI18nPage(p)
-    ? { names: i18nByName, list: i18nSymbols, pkg: '@hakistack/i18n' }
-    : { names: byName, list: symbols, pkg: '@hakistack/ng-daisyui' };
+  const own = API[productOf(p)];
+  if (!own) {
+    if (p.symbols?.length || p.areas?.length) err(`catalog: page "${p.id}" (${productOf(p)}) owns API, but only package pages can`);
+    continue;
+  }
   for (const name of p.symbols ?? []) {
     if (!own.names.has(name)) err(`catalog: page "${p.id}" lists symbol "${name}", which ${own.pkg} does not export anymore`);
   }
@@ -82,7 +107,7 @@ for (const p of DOC_PAGES) {
 const unowned = allSymbols.filter((s) => !ownerOf(s));
 for (const s of unowned)
   err(
-    `api: public symbol "${s.name}"${isI18nSymbol(s) ? ' of @hakistack/i18n' : ''} (${s.kind}, area "${s.area}") is not owned by any docs page — add its area or name to a page in catalog/pages.ts`,
+    `api: public symbol "${s.name}"${s.package ? ` of ${s.package}` : ''} (${s.kind}, area "${s.area}") is not owned by any docs page — add its area or name to a page in catalog/pages.ts`,
   );
 
 for (const s of allSymbols) {
@@ -104,7 +129,7 @@ const routeExists = (url) => {
   });
 };
 
-const validTargets = new Set(['/api', '/api/i18n']);
+const validTargets = new Set(Object.values(API).map((api) => api.index));
 for (const p of DOC_PAGES) {
   if (!routeExists(p.route)) err(`routes: page "${p.id}" route ${p.route} has no router route`);
   validTargets.add(p.route);
@@ -114,8 +139,7 @@ for (const p of DOC_PAGES) {
     validTargets.add(url);
   }
 }
-for (const s of symbols) validTargets.add(`/api/${s.name}`);
-for (const s of i18nSymbols) validTargets.add(`/api/i18n/${s.name}`);
+for (const api of Object.values(API)) for (const name of api.names.keys()) validTargets.add(`${api.index}/${name}`);
 const linkOk = (href) => validTargets.has(href.split(/[?#]/)[0].replace(/\/+$/, '') || '/');
 
 // ── 4. Content ──────────────────────────────────────────────────────────
@@ -405,7 +429,7 @@ function coverageReport() {
 
 | Metric | Value |
 |---|---|
-| Public symbols (public-api.ts) | ${allSymbols.length} (@hakistack/ng-daisyui ${symbols.length}, @hakistack/i18n ${i18nSymbols.length}) |
+| Public symbols (public-api.ts) | ${allSymbols.length} (@hakistack/ng-daisyui ${symbols.length}, @hakistack/i18n ${i18nSymbols.length}, @hakistack/formspec ${formspecSymbols.length}, @hakistack/formspec-angular ${formspecAngularSymbols.length}) |
 | Symbols owned by a docs page | ${owned} (${Math.round((owned / allSymbols.length) * 100)}%) |
 | Docs pages | ${DOC_PAGES.length} |
 | Pages with written content | ${content.size} |
@@ -474,7 +498,7 @@ ${Object.entries(allSymbols.reduce((a, s) => ((a[s.kind] = (a[s.kind] ?? 0) + 1)
 // ── result ──────────────────────────────────────────────────────────────
 for (const w of warnings.slice(0, process.env.CI ? 0 : 0)) console.warn(`⚠ ${w}`);
 console.log(
-  `docs:check — ${demoSnippets.checked} demo snippets, ${demoStrings.length} demo strings, ${symbols.length} + ${i18nSymbols.length} public symbols (ng-daisyui + i18n), ${DOC_PAGES.length} pages, ${content.size} content modules, ${Object.keys(PLAYGROUND_SPECS).length} playgrounds`,
+  `docs:check — ${demoSnippets.checked} demo snippets, ${demoStrings.length} demo strings, ${symbols.length} + ${i18nSymbols.length} + ${formspecSymbols.length} + ${formspecAngularSymbols.length} public symbols (ng-daisyui + i18n + formspec + formspec-angular), ${DOC_PAGES.length} pages, ${content.size} content modules, ${Object.keys(PLAYGROUND_SPECS).length} playgrounds`,
 );
 console.log(`  ${warnings.length} warnings (public API without JSDoc; see docs/audit/documentation-coverage.md)`);
 if (errors.length) {

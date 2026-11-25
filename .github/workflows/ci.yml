@@ -23,6 +23,7 @@ jobs:
     outputs:
       ui: ${{ steps.filter.outputs.ui == 'true' || steps.filter.outputs.shared == 'true' || github.event_name == 'push' }}
       i18n: ${{ steps.filter.outputs.i18n == 'true' || steps.filter.outputs.shared == 'true' || github.event_name == 'push' }}
+      formspec: ${{ steps.filter.outputs.formspec == 'true' || steps.filter.outputs.shared == 'true' || github.event_name == 'push' }}
       docs: ${{ steps.filter.outputs.docs == 'true' || steps.filter.outputs.ui == 'true' || steps.filter.outputs.shared == 'true' || github.event_name == 'push' }}
       engine: ${{ steps.filter.outputs.engine == 'true' || steps.filter.outputs.shared == 'true' || github.event_name == 'push' }}
       libheif: ${{ steps.filter.outputs.libheif == 'true' || github.event_name == 'push' }}
@@ -55,6 +56,12 @@ jobs:
               - 'tests/consumer-smoke-i18n/**'
               - 'scripts/build-i18n-*.mjs'
               - 'scripts/consumer-smoke.mjs'
+            formspec:
+              - 'projects/hakistack/formspec/**'
+              - 'projects/hakistack/formspec-angular/**'
+              - 'scripts/build-formspec.mjs'
+              - 'scripts/consumer-smoke-formspec.mjs'
+              - 'hakistack-engine/crates/formspec-*/**'
             docs:
               - 'projects/demo/**'
               - 'projects/demo-v4/**'
@@ -173,6 +180,45 @@ jobs:
       - run: npm run build:i18n
       - run: npm run validate:i18n
       - run: npm run test:consumer:i18n
+
+  # @hakistack/formspec (framework-agnostic engine) + @hakistack/formspec-angular: unit and corpus tests, the official
+  # JSON-Schema-Test-Suite against the known-failure list, build, artifact validation, a clean Node install WITHOUT
+  # Angular/ng-daisyui, then the Angular adapter (its daisyui entry builds against the built ng-daisyui, like a consumer).
+  formspec:
+    needs: [changes, install]
+    if: needs.changes.outputs.formspec == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            projects/demo-v4/node_modules
+          key: node-modules-${{ hashFiles('package-lock.json') }}
+
+      - run: npm run typecheck:formspec
+      - run: npm run test:formspec
+      - run: npm run build:formspec
+      - run: npm run validate:formspec
+      - run: npm run test:consumer:formspec
+      - run: npm run test:conformance:formspec
+      # TS ↔ Rust differential test: random expressions through formspec-core (WASM harness).
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: npm run test:parity:formspec
+      - run: npm run test:formspec-angular
+      - run: npm run build:ui
+      - run: npm run build:formspec-angular
+      - run: npm run validate:formspec-angular
+      - run: npm run test:consumer:formspec-angular
 
   docs:
     needs: [changes, install]
@@ -320,7 +366,7 @@ jobs:
   # Jobs skipped because their product did not change count as success. libheif is non-blocking.
   ci-ok:
     if: always()
-    needs: [changes, install, lint, ui, i18n, docs, e2e, rust]
+    needs: [changes, install, lint, ui, i18n, formspec, docs, e2e, rust]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs passed or were skipped

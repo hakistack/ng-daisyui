@@ -33,27 +33,47 @@ export const KIND_LABELS: Record<ApiSymbolKind, { en: string; es: string }> = {
   enum: { en: 'Enums', es: 'Enums' },
 };
 
-/** Docs products that publish an API (each has its own manifest and `/api` namespace). */
+/**
+ * Docs products that publish an API. Each has its own `/api` namespace, in which symbol names are unique:
+ * `/api/<name>` (ng-daisyui), `/api/i18n/<name>`, `/api/formspec/<name>` (@hakistack/formspec and
+ * @hakistack/formspec-angular with its entry points — scripts/check-docs-coverage.mjs fails on a name both export).
+ */
 export type ApiProduct = Exclude<DocProduct, 'hakistack'>;
+
+/** API namespaces in sidebar order. */
+export const API_PRODUCTS: readonly ApiProduct[] = ['ng-daisyui', 'i18n', 'formspec'];
+
+/** npm packages documented in each API namespace, primary first. */
+export const PRODUCT_PACKAGES: Record<ApiProduct, readonly ApiPackage[]> = {
+  'ng-daisyui': ['@hakistack/ng-daisyui'],
+  i18n: ['@hakistack/i18n'],
+  formspec: ['@hakistack/formspec', '@hakistack/formspec-angular'],
+};
 
 /** The npm package a symbol is imported from. */
 export function symbolPackage(symbol: Pick<ApiSymbol, 'package'>): ApiPackage {
   return symbol.package ?? '@hakistack/ng-daisyui';
 }
 
-/** Docs product of a symbol (`ng-daisyui` or `i18n`). Names are unique per product, not across products. */
-export function symbolProduct(symbol: Pick<ApiSymbol, 'package'>): ApiProduct {
-  return symbol.package === '@hakistack/i18n' ? 'i18n' : 'ng-daisyui';
+/** Module specifier consumers import a symbol from: its entry point (`@hakistack/formspec-angular/forms`) or package. */
+export function symbolImportPath(symbol: Pick<ApiSymbol, 'package' | 'entryPoint'>): string {
+  return symbol.entryPoint ?? symbolPackage(symbol);
 }
 
-/** Route of a symbol's reference page: `/api/<name>` (ng-daisyui) or `/api/i18n/<name>`. */
+/** Docs product (= API namespace) of a symbol. Names are unique per product, not across products. */
+export function symbolProduct(symbol: Pick<ApiSymbol, 'package'>): ApiProduct {
+  const pkg = symbolPackage(symbol);
+  return API_PRODUCTS.find((product) => PRODUCT_PACKAGES[product].includes(pkg)) ?? 'ng-daisyui';
+}
+
+/** Route of a symbol's reference page: `/api/<name>` (ng-daisyui), `/api/i18n/<name>` or `/api/formspec/<name>`. */
 export function apiRoute(symbol: Pick<ApiSymbol, 'name' | 'package'>): string {
   return `${apiIndexRoute(symbolProduct(symbol))}/${symbol.name}`;
 }
 
 /** Route of a product's API index. */
 export function apiIndexRoute(product: ApiProduct): string {
-  return product === 'i18n' ? '/api/i18n' : '/api';
+  return product === 'ng-daisyui' ? '/api' : `/api/${product}`;
 }
 
 /**
@@ -66,13 +86,14 @@ export function ownerPage(
   pages: readonly DocPageMeta[] = DOC_PAGES,
 ): DocPageMeta | undefined {
   const product = symbolProduct(symbol);
-  const candidates = pages.filter((p) => (productOf(p) === 'i18n') === (product === 'i18n'));
+  const candidates = pages.filter((p) => productOf(p) === product);
   return candidates.find((p) => p.symbols?.includes(symbol.name)) ?? candidates.find((p) => p.areas?.includes(symbol.area));
 }
 
 /**
- * Lazy access to the generated API manifests (ng-daisyui ~600 symbols, i18n ~60). Each manifest is a
- * separate chunk, fetched the first time an API view or the search needs it.
+ * Lazy access to the generated API manifests (ng-daisyui ~600 symbols, i18n ~60, formspec ~230,
+ * formspec-angular ~40). Each manifest is a separate chunk, fetched the first time an API view or the search
+ * needs it.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiManifestService {
@@ -81,25 +102,46 @@ export class ApiManifestService {
 
   /** Every symbol of every package (ng-daisyui first). */
   readonly symbols = this.symbolsSignal.asReadonly();
+  /** Symbols by name, per API namespace. */
+  private readonly indexes = computed(() => {
+    const maps: Record<ApiProduct, Map<string, ApiSymbol>> = { 'ng-daisyui': new Map(), i18n: new Map(), formspec: new Map() };
+    for (const s of this.symbolsSignal() ?? []) maps[symbolProduct(s)].set(s.name, s);
+    return maps;
+  });
   /** ng-daisyui symbols by name (demo API tables and ng-daisyui links). */
-  readonly byName = computed(() => this.index('ng-daisyui'));
+  readonly byName = computed(() => this.indexes()['ng-daisyui']);
   /** @hakistack/i18n symbols by name. */
-  readonly i18nByName = computed(() => this.index('i18n'));
+  readonly i18nByName = computed(() => this.indexes().i18n);
 
   load(): Promise<readonly ApiSymbol[]> {
     const ready = this.symbolsSignal();
     if (ready) return Promise.resolve(ready);
-    this.loading ??= Promise.all([import('./api-manifest.generated'), import('./api-manifest.i18n.generated')]).then(([ui, i18n]) => {
-      const all = [...ui.API_SYMBOLS, ...i18n.I18N_API_SYMBOLS];
+    this.loading ??= Promise.all([
+      import('./api-manifest.generated'),
+      import('./api-manifest.i18n.generated'),
+      import('./api-manifest.formspec.generated'),
+      import('./api-manifest.formspec-angular.generated'),
+    ]).then(([ui, i18n, formspec, formspecAngular]) => {
+      const all = [
+        ...ui.API_SYMBOLS,
+        ...i18n.I18N_API_SYMBOLS,
+        ...formspec.FORMSPEC_API_SYMBOLS,
+        ...formspecAngular.FORMSPEC_ANGULAR_API_SYMBOLS,
+      ];
       this.symbolsSignal.set(all);
       return all;
     });
     return this.loading;
   }
 
+  /** Symbols of one API namespace by name. */
+  names(product: ApiProduct): ReadonlyMap<string, ApiSymbol> {
+    return this.indexes()[product];
+  }
+
   /** Names resolve within one product. */
   find(name: string, product: ApiProduct = 'ng-daisyui'): ApiSymbol | undefined {
-    return (product === 'i18n' ? this.i18nByName() : this.byName()).get(name);
+    return this.names(product).get(name);
   }
 
   /** Symbols documented by a page, components/services first. */
@@ -108,10 +150,6 @@ export class ApiManifestService {
     return all
       .filter((s) => ownerPage(s) === page)
       .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name));
-  }
-
-  private index(product: ApiProduct): Map<string, ApiSymbol> {
-    return new Map((this.symbolsSignal() ?? []).filter((s) => symbolProduct(s) === product).map((s) => [s.name, s]));
   }
 }
 

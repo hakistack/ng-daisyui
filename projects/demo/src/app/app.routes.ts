@@ -103,10 +103,19 @@ export const routes: Routes = [
   { path: 'i18n', loadComponent: article },
   { path: 'i18n/:slug', loadComponent: article },
 
-  // API reference (generated). Symbol names are unique per package, so each package has its own namespace;
-  // the i18n routes come first so `/api/i18n` is not read as a symbol called "i18n".
+  // @hakistack/formspec + @hakistack/formspec-angular (long-form articles; the live lab registers the
+  // formspec providers on its own lazy route, so nothing formspec lands in the initial bundle)
+  { path: 'formspec', loadComponent: article },
+  { path: 'formspec/lab', loadChildren: () => import('./formspec-lab.routes').then((m) => m.FORMSPEC_LAB_ROUTES) },
+  { path: 'formspec/:slug', loadComponent: article },
+
+  // API reference (generated). Symbol names are unique per product, so each product has its own namespace
+  // (formspec's covers @hakistack/formspec and @hakistack/formspec-angular); these routes come first so
+  // `/api/i18n` is not read as an ng-daisyui symbol called "i18n".
   { path: 'api/i18n', loadComponent: api, data: { pkg: 'i18n' } },
   { path: 'api/i18n/:name', loadComponent: api, data: { pkg: 'i18n' } },
+  { path: 'api/formspec', loadComponent: api, data: { pkg: 'formspec' } },
+  { path: 'api/formspec/:name', loadComponent: api, data: { pkg: 'formspec' } },
   { path: 'api', loadComponent: api },
   { path: 'api/:name', loadComponent: api },
 

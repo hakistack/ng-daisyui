@@ -46,6 +46,17 @@ const content: ArticleContent = {
                 es: '[Primeros pasos](/i18n) · [API](/api/i18n)',
               },
             ],
+            [
+              { en: '`@hakistack/formspec` + `@hakistack/formspec-angular`', es: '`@hakistack/formspec` + `@hakistack/formspec-angular`' },
+              {
+                en: 'Schema-driven forms: a JSON Schema contract with computed values and rules, a headless engine for browsers, Node and workers, and an Angular adapter with an optional ng-daisyui look.',
+                es: 'Formularios guiados por un esquema: un contrato JSON Schema con valores calculados y reglas, un motor headless para navegadores, Node y workers, y un adaptador de Angular con un aspecto opcional de ng-daisyui.',
+              },
+              {
+                en: '[Overview](/formspec) · [Lab](/formspec/lab) · [API](/api/formspec)',
+                es: '[Panorama](/formspec) · [Laboratorio](/formspec/lab) · [API](/api/formspec)',
+              },
+            ],
           ],
         },
         {
@@ -53,7 +64,8 @@ const content: ArticleContent = {
           lang: 'bash',
           title: 'npm',
           code: `npm i @hakistack/ng-daisyui            # UI components (or: ng add @hakistack/ng-daisyui)
-npm i @hakistack/i18n @jsverse/transloco  # translations`,
+npm i @hakistack/i18n @jsverse/transloco  # translations
+npm i @hakistack/formspec @hakistack/formspec-angular  # schema-driven forms`,
         },
       ],
     },
@@ -66,6 +78,13 @@ npm i @hakistack/i18n @jsverse/transloco  # translations`,
           text: {
             en: 'The packages are **independent**. `@hakistack/i18n` works in any Angular app without the UI library, and `@hakistack/ng-daisyui` does not need `@hakistack/i18n`: it has its own label system for the text its components show (see [Internationalization](/foundations/i18n)).',
             es: 'Los paquetes son **independientes**. `@hakistack/i18n` funciona en cualquier app Angular sin la librería de UI, y `@hakistack/ng-daisyui` no necesita `@hakistack/i18n`: tiene su propio sistema de etiquetas para los textos que muestran sus componentes (ver [Internacionalización](/foundations/i18n)).',
+          },
+        },
+        {
+          kind: 'p',
+          text: {
+            en: '`@hakistack/formspec` does not even need Angular: its engine runs in browsers, Node and workers. `@hakistack/formspec-angular` renders it in Angular, and only its optional `/daisyui` entry point uses `@hakistack/ng-daisyui` ([formspec overview](/formspec)).',
+            es: '`@hakistack/formspec` ni siquiera necesita Angular: su motor corre en navegadores, Node y workers. `@hakistack/formspec-angular` lo renderiza en Angular, y solo su entry point opcional `/daisyui` usa `@hakistack/ng-daisyui` ([panorama de formspec](/formspec)).',
           },
         },
         {

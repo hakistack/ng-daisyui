@@ -21,6 +21,7 @@
  * The builder is pure: callers can run it without the WASM module
  * loaded, which is how parity tests verify the wire shape.
  */
+import { normalizeConditionValue } from '../../components/dynamic-form/condition-engine';
 import { FormFieldConfig, ConditionalLogic } from '../../components/dynamic-form/dynamic-form.types';
 
 type WireOp = 'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'in' | 'notIn' | 'function';
@@ -88,18 +89,19 @@ const OP_MAP: Record<ConditionalLogic['operator'], WireOp> = {
 };
 
 /**
- * Coerce an arbitrary JS value into a `WireFormValue`. Unknown shapes
- * (objects, undefined, …) collapse to `null` — consistent with how
- * the JS evaluator treats them as falsy operands.
+ * Coerce an arbitrary JS value into a `WireFormValue`, after the value model the JS
+ * `ConditionEngine` uses (`normalizeConditionValue`): `undefined` → null, a `Date` → its
+ * timestamp, arrays item by item. Numbers cross as `f64` unchanged (`NaN` / `Infinity` included,
+ * `serde_wasm_bindgen` carries them). Other objects have nothing the engine can compare and
+ * collapse to `null`.
  */
 export function toWireValue(input: unknown): WireFormValue {
-  if (input === null || input === undefined) return { kind: 'null' };
-  if (typeof input === 'boolean') return { kind: 'bool', value: input };
-  if (typeof input === 'number') return Number.isFinite(input) ? { kind: 'number', value: input } : { kind: 'null' };
-  if (typeof input === 'string') return { kind: 'string', value: input };
-  if (Array.isArray(input)) return { kind: 'array', items: input.map(toWireValue) };
-  // Objects / functions / etc. — nothing useful to compare against in the
-  // engine; collapse to null so the operator dispatch returns false.
+  const value = normalizeConditionValue(input);
+  if (value === null) return { kind: 'null' };
+  if (typeof value === 'boolean') return { kind: 'bool', value };
+  if (typeof value === 'number') return { kind: 'number', value };
+  if (typeof value === 'string') return { kind: 'string', value };
+  if (Array.isArray(value)) return { kind: 'array', items: value.map(toWireValue) };
   return { kind: 'null' };
 }
 

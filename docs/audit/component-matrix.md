@@ -11,7 +11,7 @@ Status: **Keep** (sound, incremental fixes only) · **Refactor** (internal restr
 | `hk-select` | single/multi select, search, virtual scroll, CDK overlay | ✓ | ✓ | ids, disabled, search combobox, focus return **fixed** | two `SelectOption` types (WASM engine now only ≥ 200 options after first search) | Refactor (small) |
 | `hk-datepicker` / `hk-timepicker` | date/range/time pickers | ✓ | ✓ | grid pattern good; timepicker focus restore **fixed** | `formControlName` input shadows forms directive | Keep |
 | `hk-dynamic-form` | builder + declarative forms, wizard, conditions, auto-save | ✓ | ✓ | error association **fixed** | closed `FieldType` union (no custom field registry), no arrays/nested groups, no async validators | Extend |
-| `hk-table` | feature-rich CRUD table (grouping, tree rows, editing, footers, export) | ✓ (190) | ✓ | grid focus model **fixed** | deprecated members until 0.5; virtual layout has no keyboard grid or column widths for unsized columns | Keep |
+| `hk-table` | feature-rich CRUD table (grouping, tree rows, editing, footers, export) | ✓ (190) | ✓ | grid focus model **fixed** (all layouts) | deprecated members until 0.5 | Keep |
 | `hk-datagrid` | enterprise grid: virtualization, multi-sort, serializable state, server source, AI | ✓ (7 files) | ✓ | good (APG grid) | uses grid-core only for predicates | Keep — new grid features go here |
 | `hk-tree` | tree with selection, drag/drop, WASM engine | ✓ | ✓ | treeitem attributes **fixed** | duplicate drop-event types (X5) | Keep |
 | `hk-toast` + `ToastService` | transient messages | ✓ | ✓ | LiveAnnouncer + focus pause **fixed** | shares nothing with Notification (X3) | Consolidate internals |

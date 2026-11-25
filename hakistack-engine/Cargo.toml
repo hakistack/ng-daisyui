@@ -12,6 +12,8 @@ members = [
     "crates/image-engine",
     "crates/image-wasm",
     "crates/pdf-engine",
+    "crates/formspec-core",
+    "crates/formspec-wasm",
 ]
 # `libheif-bridge` is excluded on purpose: it targets only
 # wasm32-unknown-emscripten and links against pre-built libheif.a +
@@ -37,6 +39,7 @@ table-engine    = { path = "crates/table-engine",    version = "0.1.0" }
 tree-engine     = { path = "crates/tree-engine",     version = "0.1.0" }
 search-engine   = { path = "crates/search-engine",   version = "0.1.0" }
 form-engine     = { path = "crates/form-engine",     version = "0.1.0" }
+formspec-core   = { path = "crates/formspec-core",   version = "0.1.0" }
 document-engine = { path = "crates/document-engine", version = "0.1.0" }
 image-engine    = { path = "crates/image-engine",    version = "0.1.0" }
 
@@ -45,6 +48,7 @@ wasm-bindgen        = "0.2"
 js-sys              = "0.3"
 serde               = { version = "1", features = ["derive"] }
 serde-wasm-bindgen  = "0.6"
+serde_json          = "1"
 
 # Compute primitives
 rustc-hash      = "2"          # FxHash — fast, deterministic, no DoS resistance needed

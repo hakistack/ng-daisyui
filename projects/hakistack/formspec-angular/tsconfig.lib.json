@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../out-tsc/formspec-angular-lib",
+    "declaration": true,
+    "declarationMap": true,
+    "types": [],
+    "paths": {
+      "@hakistack/formspec": ["./dist/hakistack/formspec/esm/index.d.ts"],
+      "@hakistack/ng-daisyui": ["./dist/hakistack/ng-daisyui"]
+    }
+  },
+  "include": ["src/**/*.ts", "forms/**/*.ts", "daisyui/**/*.ts", "builder/**/*.ts"],
+  "exclude": ["**/*.spec.ts"]
+}

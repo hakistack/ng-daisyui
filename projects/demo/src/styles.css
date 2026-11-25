@@ -5,6 +5,8 @@
 @source "../../../projects/hakistack/ng-daisyui/src/**/*.ts";
 @source "../../../projects/hakistack/ng-daisyui/src/**/*.html";
 @source "../../../projects/shared-demos/**/*.ts";
+/* formspec's ng-daisyui look (provideFormspecDaisyUi) writes its daisyUI classes in TypeScript. */
+@source "../../../projects/hakistack/formspec-angular/**/*.ts";
 @import "../../../projects/hakistack/ng-daisyui/styles.css";
 @import "../../../projects/hakistack/ng-daisyui/themes/kaizen.css";
 @import "../../../projects/hakistack/ng-daisyui/themes/kaizen-light.css";

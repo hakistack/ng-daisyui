@@ -1,7 +1,8 @@
 /**
- * Public-API extractor for the published packages (@hakistack/ng-daisyui, @hakistack/i18n).
+ * Public-API extractor for the published packages (@hakistack/ng-daisyui, @hakistack/i18n, @hakistack/formspec,
+ * @hakistack/formspec-angular).
  *
- * Walks every symbol exported from `src/public-api.ts` with the TypeScript
+ * Walks every symbol exported from a package's entry point(s) with the TypeScript
  * type checker (via ts-morph) and classifies it: component, directive,
  * service, injection token, provider function, function, class, constant,
  * interface, type alias or enum. For Angular classes it reads the decorator
@@ -10,8 +11,8 @@
  * `OutputEmitterRef`) — not from regexes over the source text.
  *
  * Consumed by:
- *   - scripts/extract-api-docs.mjs  → writes the manifest the docs app reads
- *   - scripts/check-docs-coverage.mjs → compares the manifest with the docs catalog
+ *   - scripts/extract-api-docs.mjs  → writes the manifests the docs app reads
+ *   - scripts/check-docs-coverage.mjs → compares the manifests with the docs catalog
  */
 import { Node, Project, SyntaxKind } from 'ts-morph';
 import { relative, resolve } from 'node:path';
@@ -21,15 +22,59 @@ const MAX_TYPE_LENGTH = 600;
 /**
  * Per-package settings. ng-daisyui symbols carry no `package` field (the docs app's default package);
  * other packages' symbols are tagged so the docs show the right import path.
+ *
+ * - `tsconfig` (repo-relative) must resolve the package's imports the way its own build does: formspec imports
+ *   `./x.js` (moduleResolution bundler, its tsconfig.lib.json); formspec-angular uses the root tsconfig, whose
+ *   `paths` point `@hakistack/formspec` at the source instead of a (possibly stale) dist build.
+ * - `entries` are the package's entry points, primary first. Symbols of a secondary entry point carry
+ *   `entryPoint` (its import path); a name exported by several entry points is listed once, under the first.
  */
 const PACKAGES = {
-  ui: { libRoot: 'projects/hakistack/ng-daisyui', packageName: null, areaOf: areaFromPath, externalArea: 'external' },
-  i18n: { libRoot: 'projects/hakistack/i18n', packageName: '@hakistack/i18n', areaOf: i18nAreaFromPath, externalArea: 'i18n-runtime' },
+  ui: {
+    libRoot: 'projects/hakistack/ng-daisyui',
+    tsconfig: 'projects/hakistack/ng-daisyui/tsconfig.lib.json',
+    entries: [{ file: 'src/public-api.ts' }],
+    packageName: null,
+    areaOf: areaFromPath,
+    externalArea: 'external',
+  },
+  i18n: {
+    libRoot: 'projects/hakistack/i18n',
+    tsconfig: 'projects/hakistack/i18n/tsconfig.lib.json',
+    entries: [{ file: 'src/public-api.ts' }],
+    packageName: '@hakistack/i18n',
+    areaOf: i18nAreaFromPath,
+    externalArea: 'i18n-runtime',
+  },
+  formspec: {
+    libRoot: 'projects/hakistack/formspec',
+    tsconfig: 'projects/hakistack/formspec/tsconfig.lib.json',
+    entries: [{ file: 'src/index.ts' }],
+    packageName: '@hakistack/formspec',
+    areaOf: formspecAreaFromPath,
+    externalArea: 'formspec-external',
+  },
+  'formspec-angular': {
+    libRoot: 'projects/hakistack/formspec-angular',
+    tsconfig: 'tsconfig.json',
+    entries: [
+      { file: 'src/public-api.ts' },
+      { file: 'forms/src/public-api.ts', entryPoint: '@hakistack/formspec-angular/forms' },
+      { file: 'daisyui/src/public-api.ts', entryPoint: '@hakistack/formspec-angular/daisyui' },
+      { file: 'builder/src/public-api.ts', entryPoint: '@hakistack/formspec-angular/builder' },
+    ],
+    packageName: '@hakistack/formspec-angular',
+    areaOf: formspecAngularAreaFromPath,
+    externalArea: 'formspec-angular-external',
+  },
 };
+
+/** Package ids `extractPublicApi` accepts (also the `--package` values of scripts/extract-api-docs.mjs). */
+export const API_PACKAGE_IDS = Object.keys(PACKAGES);
 
 /**
  * @param {string} root Repository root.
- * @param {'ui' | 'i18n'} [pkg] Which package's `src/public-api.ts` to read (default: ng-daisyui).
+ * @param {'ui' | 'i18n' | 'formspec' | 'formspec-angular'} [pkg] Which package to read (default: ng-daisyui).
  * @returns {{ symbols: ApiSymbol[] }}
  */
 export function extractPublicApi(root, pkg = 'ui') {
@@ -37,63 +82,77 @@ export function extractPublicApi(root, pkg = 'ui') {
   if (!config) throw new Error(`extractPublicApi: unknown package "${pkg}"`);
   const libRoot = resolve(root, config.libRoot);
   const project = new Project({
-    tsConfigFilePath: resolve(libRoot, 'tsconfig.lib.json'),
+    tsConfigFilePath: resolve(root, config.tsconfig),
     skipAddingFilesFromTsConfig: true,
   });
-  const entry = project.addSourceFileAtPath(resolve(libRoot, 'src/public-api.ts'));
+  const entries = config.entries.map((e) => ({ ...e, sourceFile: project.addSourceFileAtPath(resolve(libRoot, e.file)) }));
   project.resolveSourceFileDependencies();
 
   const symbols = [];
-  const exported = entry.getExportedDeclarations();
+  const seen = new Set();
 
-  for (const [exportName, declarations] of exported) {
-    const decl = declarations[0];
-    if (!decl) continue;
-    const file = decl.getSourceFile().getFilePath();
-    // Re-exports of third-party types (e.g. libphonenumber-js CountryCode).
-    const external = file.includes('/node_modules/');
-    const sourcePath = relative(root, file);
-
-    const base = {
-      name: exportName,
-      ...(config.packageName ? { package: config.packageName } : {}),
-      localName: getDeclName(decl) ?? exportName,
-      kind: 'constant',
-      area: external ? config.externalArea : config.areaOf(sourcePath),
-      description: external ? '' : readDoc(decl),
-      deprecated: hasTag(decl, 'deprecated'),
-      source: external ? null : { path: sourcePath, line: decl.getStartLineNumber() },
-    };
-
-    if (external) {
-      // getExportedDeclarations() already follows the re-export to the dependency's .d.ts, so classify by what it
-      // declares: values (e.g. Transloco's translateObjectSignal) keep their real kind and signatures; types stay
-      // a pointer to the dependency.
-      const from = packageFromPath(file);
-      const reexported = { ...base, description: `Re-exported from \`${from}\`; its documentation applies.` };
-      if (Node.isFunctionDeclaration(decl)) symbols.push(describeFunction(decl, reexported));
-      else if (Node.isClassDeclaration(decl)) symbols.push(describeClass(decl, reexported));
-      else if (Node.isVariableDeclaration(decl)) symbols.push(describeVariable(decl, reexported));
-      else symbols.push({ ...base, kind: 'type', typeText: `re-exported from ${from}` });
-      continue;
+  for (const { sourceFile, entryPoint } of entries) {
+    for (const [exportName, declarations] of sourceFile.getExportedDeclarations()) {
+      const decl = declarations[0];
+      if (!decl || seen.has(exportName)) continue;
+      seen.add(exportName);
+      const symbol = describeExport(root, config, exportName, decl);
+      symbols.push(entryPoint ? withEntryPoint(symbol, entryPoint) : symbol);
     }
-
-    if (Node.isClassDeclaration(decl)) symbols.push(describeClass(decl, base));
-    else if (Node.isFunctionDeclaration(decl)) symbols.push(describeFunction(decl, base));
-    else if (Node.isVariableDeclaration(decl)) symbols.push(describeVariable(decl, base));
-    else if (Node.isInterfaceDeclaration(decl)) symbols.push(describeInterface(decl, base));
-    else if (Node.isTypeAliasDeclaration(decl)) symbols.push(describeTypeAlias(decl, base));
-    else if (Node.isEnumDeclaration(decl)) {
-      symbols.push({
-        ...base,
-        kind: 'enum',
-        members: decl.getMembers().map((m) => ({ name: m.getName(), type: String(m.getValue()), description: readDoc(m) })),
-      });
-    } else symbols.push(base);
   }
 
   symbols.sort((a, b) => a.name.localeCompare(b.name));
   return { symbols };
+}
+
+/** Insert `entryPoint` right after `package` so the generated JSON reads naturally. */
+function withEntryPoint(symbol, entryPoint) {
+  const { name, package: packageName, ...rest } = symbol;
+  return { name, ...(packageName ? { package: packageName } : {}), entryPoint, ...rest };
+}
+
+function describeExport(root, config, exportName, decl) {
+  const file = decl.getSourceFile().getFilePath();
+  // Re-exports of third-party types (e.g. libphonenumber-js CountryCode).
+  const external = file.includes('/node_modules/');
+  const sourcePath = relative(root, file);
+
+  const base = {
+    name: exportName,
+    ...(config.packageName ? { package: config.packageName } : {}),
+    localName: getDeclName(decl) ?? exportName,
+    kind: 'constant',
+    area: external ? config.externalArea : config.areaOf(sourcePath),
+    description: external ? '' : readDoc(decl),
+    deprecated: hasTag(decl, 'deprecated'),
+    source: external ? null : { path: sourcePath, line: decl.getStartLineNumber() },
+  };
+
+  if (external) {
+    // getExportedDeclarations() already follows the re-export to the dependency's .d.ts, so classify by what it
+    // declares: values (e.g. Transloco's translateObjectSignal) keep their real kind and signatures; types stay
+    // a pointer to the dependency.
+    const from = packageFromPath(file);
+    const reexported = { ...base, description: `Re-exported from \`${from}\`; its documentation applies.` };
+    if (Node.isFunctionDeclaration(decl)) return describeFunction(decl, reexported);
+    if (Node.isClassDeclaration(decl)) return describeClass(decl, reexported);
+    if (Node.isVariableDeclaration(decl)) return describeVariable(decl, reexported);
+    return { ...base, kind: 'type', typeText: `re-exported from ${from}` };
+  }
+
+  if (Node.isClassDeclaration(decl)) return describeClass(decl, base);
+  if (Node.isFunctionDeclaration(decl)) return describeFunction(decl, base);
+  if (Node.isVariableDeclaration(decl)) return describeVariable(decl, base);
+  if (Node.isInterfaceDeclaration(decl)) return describeInterface(decl, base);
+  if (Node.isTypeAliasDeclaration(decl)) return describeTypeAlias(decl, base);
+  if (Node.isEnumDeclaration(decl)) {
+    return {
+      ...base,
+      kind: 'enum',
+      members: decl.getMembers().map((m) => ({ name: m.getName(), type: String(m.getValue()), description: readDoc(m) })),
+    };
+  }
+  return base;
 }
 
 // ── classes ─────────────────────────────────────────────────────────────
@@ -331,6 +390,21 @@ function areaFromPath(path) {
 /** @hakistack/i18n: the Angular-free authoring engine (`/engine`) vs the Angular runtime. */
 function i18nAreaFromPath(path) {
   return /hakistack\/i18n\/engine\//.test(path) ? 'i18n-engine' : 'i18n-runtime';
+}
+
+/**
+ * @hakistack/formspec: one area per source folder (`src/expr/…` → `formspec-expr`) or top-level module
+ * (`src/contracts.ts` → `formspec-contracts`). The docs catalog assigns areas to the formspec pages.
+ */
+function formspecAreaFromPath(path) {
+  const m = /hakistack\/formspec\/src\/([^/]+?)(?:\.d)?(?:\.ts)?(?:\/|$)/.exec(path);
+  return m ? `formspec-${m[1]}` : 'formspec-core';
+}
+
+/** @hakistack/formspec-angular: one area per entry point (`formspec-angular`, `formspec-angular-forms`, …). */
+function formspecAngularAreaFromPath(path) {
+  const m = /hakistack\/formspec-angular\/(forms|daisyui|builder)\//.exec(path);
+  return m ? `formspec-angular-${m[1]}` : 'formspec-angular';
 }
 
 function packageFromPath(file) {

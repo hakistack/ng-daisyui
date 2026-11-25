@@ -1223,7 +1223,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 401
+   "line": 405
   },
   "members": [
    {
@@ -1265,7 +1265,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 162
+   "line": 166
   },
   "members": [
    {
@@ -1931,7 +1931,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 256
+   "line": 260
   },
   "extends": [
    "BaseFieldOptions"
@@ -2088,7 +2088,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 276
+   "line": 280
   },
   "extends": [
    "BaseFieldOptions"
@@ -2992,7 +2992,8 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
    {
     "name": "value",
     "type": "unknown | ((fieldValue: unknown, formValues: Record<string, unknown>, formGroup?: FormGroup) => boolean)",
-    "readonly": true
+    "readonly": true,
+    "description": "The value to compare the field with (or the predicate, for `function`). Dates compare by their time, so `greater-than` / `less-than` also order dates; arrays compare by content; a missing field value counts as `null`."
    }
   ]
  },
@@ -3005,7 +3006,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/condition-engine.ts",
-   "line": 28
+   "line": 49
   },
   "methods": [
    {
@@ -3050,7 +3051,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 153
+   "line": 157
   },
   "typeText": "| boolean | (() => boolean) | Signal<boolean> | string | [string, unknown] | [string, (value: unknown, formValues?: Record<string, unknown>) => boolean]"
  },
@@ -3284,7 +3285,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 421
+   "line": 425
   },
   "typeParams": "<T = Record<string, any>>",
   "members": [
@@ -4935,7 +4936,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 261
+   "line": 265
   },
   "extends": [
    "BaseFieldOptions"
@@ -5717,7 +5718,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 273
+   "line": 277
   },
   "extends": [
    "BaseFieldOptions"
@@ -8227,7 +8228,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 195
+   "line": 199
   },
   "extends": [
    "BaseFieldOptions"
@@ -9272,7 +9273,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 366
+   "line": 370
   },
   "typeText": "'full' | '1/2' | '1/3' | '1/4' | '2/3' | '3/4' | 'auto'"
  },
@@ -9284,7 +9285,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 278
+   "line": 282
   },
   "extends": [
    "BaseFieldOptions"
@@ -9803,7 +9804,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 471
+   "line": 475
   },
   "typeParams": "<T = Record<string, any>>",
   "members": [
@@ -9930,7 +9931,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 573
+   "line": 577
   },
   "typeParams": "<T = Record<string, any>>",
   "members": [
@@ -10135,7 +10136,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 299
+   "line": 303
   },
   "members": [
    {
@@ -10721,7 +10722,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 370
+   "line": 374
   },
   "members": [
    {
@@ -10791,7 +10792,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 533
+   "line": 537
   },
   "typeParams": "<T = Record<string, any>>",
   "members": [
@@ -10908,7 +10909,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 541
+   "line": 545
   },
   "typeParams": "<T extends readonly FormFieldConfig[]>",
   "typeText": "Record<T[number]['key'], unknown>"
@@ -11295,7 +11296,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 292
+   "line": 296
   },
   "members": [
    {
@@ -13535,7 +13536,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 243
+   "line": 247
   },
   "extends": [
    "BaseFieldOptions"
@@ -14220,7 +14221,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 225
+   "line": 229
   },
   "extends": [
    "BaseFieldOptions"
@@ -14305,7 +14306,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 103
+   "line": 107
   },
   "typeParams": "<T = unknown>",
   "members": [
@@ -14629,7 +14630,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 200
+   "line": 204
   },
   "extends": [
    "BaseFieldOptions"
@@ -19929,7 +19930,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 249
+   "line": 253
   },
   "extends": [
    "BaseFieldOptions"
@@ -19960,7 +19961,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 231
+   "line": 235
   },
   "extends": [
    "BaseFieldOptions"
@@ -20366,7 +20367,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 356
+   "line": 360
   },
   "members": [
    {
@@ -20956,7 +20957,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 237
+   "line": 241
   },
   "extends": [
    "BaseFieldOptions"
@@ -21697,7 +21698,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 543
+   "line": 547
   },
   "members": [
    {
@@ -21731,7 +21732,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 554
+   "line": 558
   },
   "members": [
    {
@@ -21879,7 +21880,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 383
+   "line": 387
   },
   "members": [
    {
@@ -21946,7 +21947,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 562
+   "line": 566
   },
   "members": [
    {
@@ -22324,7 +22325,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/table/table.component.ts",
-   "line": 194
+   "line": 197
   },
   "selector": "hk-table",
   "inputs": [
@@ -23525,7 +23526,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 206
+   "line": 210
   },
   "extends": [
    "BaseFieldOptions"
@@ -23606,7 +23607,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 218
+   "line": 222
   },
   "extends": [
    "BaseFieldOptions"
@@ -23687,7 +23688,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 189
+   "line": 193
   },
   "extends": [
    "BaseFieldOptions"
@@ -23752,7 +23753,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 270
+   "line": 274
   },
   "extends": [
    "BaseFieldOptions"
@@ -24554,7 +24555,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/toast/toast.service.ts",
-   "line": 39
+   "line": 30
   },
   "providedIn": "root",
   "methods": [
@@ -24652,7 +24653,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 259
+   "line": 263
   },
   "extends": [
    "BaseFieldOptions"
@@ -25986,7 +25987,7 @@ export const API_SYMBOLS: readonly ApiSymbol[] = [
   "deprecated": false,
   "source": {
    "path": "projects/hakistack/ng-daisyui/src/lib/components/dynamic-form/dynamic-form.types.ts",
-   "line": 212
+   "line": 216
   },
   "extends": [
    "BaseFieldOptions"

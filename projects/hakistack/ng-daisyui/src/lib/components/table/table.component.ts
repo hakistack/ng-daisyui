@@ -1,6 +1,6 @@
 // table.component.ts
 import { CdkTableModule, DataSource } from '@angular/cdk/table';
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -190,6 +190,9 @@ function leadCells(shown: readonly boolean[]): number[] {
   shown.forEach((on, i) => on && slots.push(i));
   return slots;
 }
+
+/** Width (px) a data column without `width`/`minWidth` gets in the virtual layout before it scrolls horizontally. */
+const VIRTUAL_MIN_COLUMN_WIDTH = 120;
 
 @Component({
   selector: 'hk-table',
@@ -588,6 +591,9 @@ export class TableComponent<T extends object> implements OnDestroy {
   readonly instanceId = `hk-table-${generateUniqueId()}`;
   /** The CDK-layout `<table>`: the focusable ARIA grid when keyboard navigation is on. (`read`: the ref is a CdkTable.) */
   private readonly gridTable = viewChild('gridTable', { read: ElementRef<HTMLTableElement> });
+  /** The virtual layout's grid container (header + viewport), the keyboard grid in that layout. */
+  private readonly virtualGrid = viewChild('virtualGrid', { read: ElementRef<HTMLElement> });
+  private readonly virtualViewport = viewChild(CdkVirtualScrollViewport);
 
   /** Number of special columns prepended before data columns (drag handle, select, expand, [actions_start?]). */
   readonly specialColumnOffsetSignal = computed(() => {
@@ -1207,6 +1213,58 @@ export class TableComponent<T extends object> implements OnDestroy {
     }
     return ordered;
   });
+
+  /** Ordered column defs the user has not hidden — the data columns the virtual and grouped layouts render. */
+  protected readonly visibleColumnDefsSignal = computed(() => {
+    const ordered = this.orderedColumnDefsSignal();
+    if (!this.isColumnVisibilityEnabled()) return ordered;
+    const visibility = this.columnVisibilityState();
+    return ordered.filter((c) => visibility.get(c.field) !== false);
+  });
+
+  // ─── Virtual layout ───────────────────────────────────────────────────────
+  // No drag-handle or detail-expand columns: selection, start actions, data columns, end actions.
+
+  /** Width (px) of the selection column in the virtual layout's shared <colgroup>. */
+  protected readonly virtualLeadColumnWidth = 56;
+
+  /** Column ids of the virtual layout in render order (the keyboard grid's columns). */
+  private readonly virtualColumnsSignal = computed(() => [
+    ...(this.hasSelectionSignal() ? ['select'] : []),
+    ...(this.hasStartActionsSignal() ? ['actions_start'] : []),
+    ...this.visibleColumnDefsSignal().map((c) => c.field as string),
+    ...(this.hasEndActionsSignal() ? ['actions_end'] : []),
+  ]);
+  /** Index of the first data column in the virtual layout. */
+  protected readonly virtualDataColOffsetSignal = computed(
+    () => (this.hasSelectionSignal() ? 1 : 0) + (this.hasStartActionsSignal() ? 1 : 0),
+  );
+  protected readonly virtualColumnCountSignal = computed(() => this.virtualColumnsSignal().length);
+  /** Header row + every data row (virtualized rows are counted too) + footer rows. */
+  protected readonly virtualAriaRowCountSignal = computed(() => {
+    const footer = this.hasFooterSignal()
+      ? (this.hasFooterRowsSignal() ? this.resolvedFooterRowsSignal().length : 1) + this.footerTemplateDirectives().length
+      : 0;
+    return 1 + this.displayDataSignal().length + footer;
+  });
+  /**
+   * Minimum width of the virtual tables: below it the viewport scrolls horizontally instead of squeezing
+   * columns until their text overflows into the next one. Columns without a width count `minWidth` or 120px.
+   */
+  protected readonly virtualTableMinWidthSignal = computed(() => {
+    let width = this.hasSelectionSignal() ? this.virtualLeadColumnWidth : 0;
+    if (this.hasStartActionsSignal()) width += this.virtualActionsColumnWidth(this.startActionListSignal().length);
+    if (this.hasEndActionsSignal()) width += this.virtualActionsColumnWidth(this.endActionListSignal().length);
+    for (const column of this.visibleColumnDefsSignal()) {
+      width += this.getColumnWidth(column.field) ?? column.minWidth ?? VIRTUAL_MIN_COLUMN_WIDTH;
+    }
+    return width;
+  });
+
+  /** Width (px) of an actions column in the virtual layout: room for its buttons and the header label. */
+  protected virtualActionsColumnWidth(actionCount: number): number {
+    return Math.max(96, 32 + actionCount * 36);
+  }
 
   readonly isAllSelected = this.selection.isAllSelected;
 
@@ -2022,14 +2080,14 @@ export class TableComponent<T extends object> implements OnDestroy {
     // Only the grid itself navigates. The host listener also sees keys typed into the global search,
     // filters, the inline editor and buttons inside cells; acting on those made Space in the search box
     // toggle a row and Enter in the editor confirm the edit and then restart it.
-    const grid = this.gridTable()?.nativeElement;
+    const grid = this.gridElement();
     if (!grid || event.target !== grid) return;
 
     const cell = this.activeCellSignal();
     if (!cell && !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
 
     const data = this.currentDataSignal();
-    const cols = this.displayedColumnsSignal();
+    const cols = this.isVirtualScrollSignal() ? this.virtualColumnsSignal() : this.displayedColumnsSignal();
     const maxRow = data.length - 1;
     const maxCol = cols.length - 1;
 
@@ -2095,10 +2153,34 @@ export class TableComponent<T extends object> implements OnDestroy {
     }
 
     this.activeCellSignal.set([row, col]);
-    // Scroll active cell into view
+    this.scrollCellIntoView(grid, row, col);
+  }
+
+  /** The focusable grid element of the current layout (keyboard navigation). */
+  private gridElement(): HTMLElement | undefined {
+    return this.isVirtualScrollSignal() ? this.virtualGrid()?.nativeElement : this.gridTable()?.nativeElement;
+  }
+
+  /**
+   * Scroll the active cell into view. In the virtual layout a row far from the viewport is not rendered:
+   * scroll the viewport to it first, then reveal the cell once CDK has rendered it.
+   */
+  private scrollCellIntoView(grid: HTMLElement, row: number, col: number): void {
+    const find = () => grid.querySelector(`#${this.getCellId(row, col)}`);
+    // CDK renders the new range a frame or two after the scroll: retry for a few frames.
+    const reveal = (framesLeft: number) => {
+      const cell = find();
+      if (cell) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      else if (framesLeft > 0) requestAnimationFrame(() => reveal(framesLeft - 1));
+    };
     requestAnimationFrame(() => {
-      const el = grid.querySelector(`#${this.getCellId(row, col)}`);
-      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const viewport = this.isVirtualScrollSignal() ? this.virtualViewport() : undefined;
+      if (viewport && !find()) {
+        viewport.scrollToIndex(row);
+        requestAnimationFrame(() => reveal(5));
+        return;
+      }
+      reveal(0);
     });
   }
 
@@ -2112,7 +2194,7 @@ export class TableComponent<T extends object> implements OnDestroy {
   onCellClick(rowIndex: number, colIndex: number): void {
     if (!this.enableKeyboardNavSignal()) return;
     this.activeCellSignal.set([rowIndex, colIndex]);
-    this.gridTable()?.nativeElement.focus({ preventScroll: true });
+    this.gridElement()?.focus({ preventScroll: true });
   }
 
   // ============================================================================

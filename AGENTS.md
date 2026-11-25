@@ -4,13 +4,14 @@ This file provides guidance to Codex (claude.ai/code) when working with code in 
 
 ## Build Commands
 
-Scripts follow `<verb>:<product>` with products `ui` (@hakistack/ng-daisyui), `i18n` (@hakistack/i18n), `engine` (Rust/WASM) and `docs`. A bare verb runs every product. Full reference: CONTRIBUTING.md.
+Scripts follow `<verb>:<product>` with products `ui` (@hakistack/ng-daisyui), `i18n` (@hakistack/i18n), `formspec` (@hakistack/formspec), `engine` (Rust/WASM) and `docs`. A bare verb runs every product. Full reference: CONTRIBUTING.md.
 
 ```bash
 npm start                  # Docs/demo app on :58790 (npm run demo also opens the browser)
 npm run build              # build:ui + build:i18n (the engine is never rebuilt implicitly)
 npm run build:ui           # @hakistack/ng-daisyui → dist/hakistack/ng-daisyui (PDFium worker, CSS, exports, schematics)
 npm run build:i18n         # @hakistack/i18n → dist/hakistack/i18n (+ CLI, schematics)
+npm run build:formspec     # @hakistack/formspec → dist/hakistack/formspec (tsc, per-file ESM; framework-agnostic)
 npm run build:engine       # Rust → WASM, output copied into the ui sources (needs wasm-pack)
 npm run build:watch        # ng-daisyui development build in watch mode
 npm test                   # Unit tests of both libraries (Vitest); test:ui / test:i18n / test:engine per product
@@ -27,7 +28,7 @@ npm run publish:ui         # Publish from dist after release (guards: validated,
 
 ## Architecture
 
-This is the Hakistack monorepo (Angular CLI workspace + Cargo workspace). Products: `@hakistack/ng-daisyui` (Angular UI library, `projects/hakistack/ng-daisyui`), `@hakistack/i18n` (Transloco-based i18n, `projects/hakistack/i18n`, independent of ng-daisyui), `hakistack-engine/` (private Rust/WASM engines consumed by ng-daisyui) and the docs app (`projects/demo` + `projects/shared-demos`). Packages are versioned and released independently; a published package may only import what its own package.json declares (`npm run lint:boundaries`). Architecture: docs/architecture/monorepo.md.
+This is the Hakistack monorepo (Angular CLI workspace + Cargo workspace). Products: `@hakistack/ng-daisyui` (Angular UI library, `projects/hakistack/ng-daisyui`), `@hakistack/i18n` (Transloco-based i18n, `projects/hakistack/i18n`, independent of ng-daisyui), `@hakistack/formspec` (framework-agnostic schema forms engine, `projects/hakistack/formspec`, no Angular/DOM/ng-daisyui; guidance in its own AGENTS.md), `hakistack-engine/` (private Rust/WASM engines consumed by ng-daisyui) and the docs app (`projects/demo` + `projects/shared-demos`). Packages are versioned and released independently; a published package may only import what its own package.json declares (`npm run lint:boundaries`). Architecture: docs/architecture/monorepo.md.
 
 ### Project Structure
 

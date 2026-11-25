@@ -62,6 +62,7 @@ export class FormHandle extends DisposableHandle implements FormEngineHandle {
       // caller passes through `consumeValuesGetter`; the default
       // (no getter wired) feeds `undefined` and `{}` to preserve the
       // try/catch-returns-false safety of the JS evaluator.
+      handle.predicatePassPending = true;
       wasm.register_predicate(p.id, () => {
         try {
           const getValues = handle._valuesGetter;
@@ -84,6 +85,19 @@ export class FormHandle extends DisposableHandle implements FormEngineHandle {
     this._valuesGetter = getter;
   }
   private _valuesGetter: (() => Record<string, unknown>) | null = null;
+
+  /**
+   * The engine's initial full pass runs before the `function` predicates are registered, so they all read
+   * `false` until something recomputes them. The first value write runs a full pass too (with the values
+   * getter bound by then), otherwise a write that changes nothing left those fields wrong.
+   */
+  private predicatePassPending = false;
+
+  private withPredicatePass(events: EngineEvent[]): EngineEvent[] {
+    if (!this.predicatePassPending) return events;
+    this.predicatePassPending = false;
+    return [...events, ...this.decodeEvents(this.wasm.recompute_all())];
+  }
 
   protected override freeWasm(): void {
     this.wasm.free();
@@ -119,7 +133,7 @@ export class FormHandle extends DisposableHandle implements FormEngineHandle {
       const idx = this.nameToIdx.get(fieldKey);
       if (idx === undefined) return [];
       const packed = this.wasm.set_value(idx, toWireValue(value));
-      return this.decodeEvents(packed);
+      return this.withPredicatePass(this.decodeEvents(packed));
     }, [] as EngineEvent[]);
   }
 
@@ -131,14 +145,17 @@ export class FormHandle extends DisposableHandle implements FormEngineHandle {
         if (idx === undefined) continue;
         pairs.push([idx, toWireValue(patch[key])]);
       }
-      if (pairs.length === 0) return [];
+      if (pairs.length === 0) return this.withPredicatePass([]);
       const packed = this.wasm.set_values(pairs);
-      return this.decodeEvents(packed);
+      return this.withPredicatePass(this.decodeEvents(packed));
     }, [] as EngineEvent[]);
   }
 
   recomputeAll(): EngineEvent[] {
-    return this.guard(() => this.decodeEvents(this.wasm.recompute_all()), [] as EngineEvent[]);
+    return this.guard(() => {
+      this.predicatePassPending = false;
+      return this.decodeEvents(this.wasm.recompute_all());
+    }, [] as EngineEvent[]);
   }
 
   registerPredicate(id: number, fn: () => boolean): void {

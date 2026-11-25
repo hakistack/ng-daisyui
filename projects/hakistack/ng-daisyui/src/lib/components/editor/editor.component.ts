@@ -151,7 +151,8 @@ export class EditorComponent implements ControlValueAccessor, Validator {
   private pendingValue: string | null = null;
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
-  private cvaDisabled = false;
+  /** Disabled by the form control (`setDisabledState`); a signal so `effectiveDisabled` follows it. */
+  private readonly cvaDisabled = signal(false);
 
   /** Accessible name of the editing surface. */
   readonly accessibleName = computed(() => this.ariaLabel() || this.placeholder() || 'Rich text editor');
@@ -165,15 +166,19 @@ export class EditorComponent implements ControlValueAccessor, Validator {
     };
   }
 
-  readonly effectiveDisabled = computed(() => this.disabled() || this.readonly() || this.cvaDisabled);
+  readonly effectiveDisabled = computed(() => this.disabled() || this.readonly() || this.cvaDisabled());
 
   // Closures bound once so the toolbar's `input<()=>boolean>` gets a stable ref.
   readonly isActiveCheck = (item: EditorToolbarItem): boolean => {
     this.tick();
+    this.ready();
     return isActive(this.instance, item);
   };
   readonly canRunCheck = (item: EditorToolbarItem): boolean => {
+    // `ready` too: TipTap dispatches no transaction on mount, so without it the toolbar stayed disabled
+    // until the first focus or edit.
     this.tick();
+    this.ready();
     return canRun(this.instance, item);
   };
 
@@ -188,8 +193,11 @@ export class EditorComponent implements ControlValueAccessor, Validator {
       this.instance?.setOptions({ editorProps: { attributes } });
     });
 
+    // Read the signals before the instance check, so the effect tracks them while the editor is still loading
+    // and re-runs once it is ready and on every later disabled / readonly change.
     effect(() => {
-      if (this.instance) this.instance.setEditable(!this.effectiveDisabled());
+      const editable = !this.effectiveDisabled();
+      if (this.ready()) this.applyEditable(editable);
     });
 
     this.destroyRef.onDestroy(() => {
@@ -617,8 +625,13 @@ export class EditorComponent implements ControlValueAccessor, Validator {
   }
 
   setDisabledState(isDisabled: boolean): void {
-    this.cvaDisabled = isDisabled;
-    if (this.instance) this.instance.setEditable(!this.effectiveDisabled());
+    this.cvaDisabled.set(isDisabled);
+    this.applyEditable(!this.effectiveDisabled());
+  }
+
+  /** Toggle TipTap's editability without emitting an `update` (that would echo a value change to the form). */
+  private applyEditable(editable: boolean): void {
+    if (this.instance && this.instance.isEditable !== editable) this.instance.setEditable(editable, false);
   }
 
   // --- Validator ----------------------------------------------------------

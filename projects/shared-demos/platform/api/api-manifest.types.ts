@@ -64,13 +64,15 @@ export interface ApiMember {
 }
 
 /** npm package a symbol is imported from. Symbols without `package` belong to `@hakistack/ng-daisyui`. */
-export type ApiPackage = '@hakistack/ng-daisyui' | '@hakistack/i18n';
+export type ApiPackage = '@hakistack/ng-daisyui' | '@hakistack/i18n' | '@hakistack/formspec' | '@hakistack/formspec-angular';
 
 export interface ApiSymbol {
   /** Exported name (what consumers import). Unique within its package, not across packages. */
   readonly name: string;
   /** Set for packages other than ng-daisyui (keeps the ng-daisyui manifest unchanged). */
   readonly package?: ApiPackage;
+  /** Secondary entry point the symbol is imported from (e.g. `@hakistack/formspec-angular/forms`); absent = the package root. */
+  readonly entryPoint?: string;
   /** Declaration name in the source (differs for `export { A as B }`). */
   readonly localName: string;
   readonly kind: ApiSymbolKind;

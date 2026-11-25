@@ -58,3 +58,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Third-party test fixtures fetched on demand (JSON-Schema-Test-Suite for formspec)
+/.cache/

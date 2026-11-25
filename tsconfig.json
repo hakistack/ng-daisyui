@@ -11,6 +11,21 @@
       "@hakistack/i18n/engine": [
         "./projects/hakistack/i18n/engine/public-api.ts"
       ],
+      "@hakistack/formspec": [
+        "./projects/hakistack/formspec/src/index.ts"
+      ],
+      "@hakistack/formspec-angular": [
+        "./projects/hakistack/formspec-angular/src/public-api.ts"
+      ],
+      "@hakistack/formspec-angular/forms": [
+        "./projects/hakistack/formspec-angular/forms/src/public-api.ts"
+      ],
+      "@hakistack/formspec-angular/daisyui": [
+        "./projects/hakistack/formspec-angular/daisyui/src/public-api.ts"
+      ],
+      "@hakistack/formspec-angular/builder": [
+        "./projects/hakistack/formspec-angular/builder/src/public-api.ts"
+      ],
       "@hakistack/ng-daisyui": [
         "./projects/hakistack/ng-daisyui/src/public-api.ts"
       ],

@@ -1,0 +1,118 @@
+{
+  "formspec": "1",
+  "id": "examples.onboarding",
+  "version": "1.0.0",
+  "status": "draft",
+  "title": "Employee onboarding",
+  "extensions": "1",
+  "operations": { "submit": "createEmployee", "draft": "saveEmployeeDraft" },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["person", "plan"],
+    "$defs": {
+      "isoDate": { "type": "string", "format": "date" }
+    },
+    "properties": {
+      "person": {
+        "type": "object",
+        "title": "Personal data",
+        "required": ["firstName", "lastName", "email", "birthDate"],
+        "properties": {
+          "firstName": { "type": "string", "title": "First name", "minLength": 1 },
+          "lastName": { "type": "string", "title": "Last name", "minLength": 1 },
+          "fullName": { "type": "string", "title": "Full name", "x-computed": { "concat": [{ "ref": "1/firstName" }, " ", { "ref": "1/lastName" }] } },
+          "email": { "type": "string", "title": "Work email", "format": "email" },
+          "birthDate": { "$ref": "#/$defs/isoDate", "title": "Birth date" }
+        }
+      },
+      "employment": {
+        "type": "object",
+        "title": "Employment",
+        "properties": {
+          "contract": { "type": "string", "title": "Contract", "oneOf": [{ "const": "full", "title": "Full time" }, { "const": "part", "title": "Part time" }, { "const": "contractor", "title": "Contractor" }], "default": "full" },
+          "startDate": { "$ref": "#/$defs/isoDate", "title": "Start date" },
+          "monthlySalary": { "type": "number", "title": "Monthly salary", "minimum": 0 },
+          "annualSalary": { "type": "number", "title": "Annual salary", "x-computed": { "round": [{ "mul": [{ "ref": "1/monthlySalary" }, { "cases": [{ "when": { "compare": [{ "ref": "1/contract" }, "==", "contractor"] }, "then": 12 }, { "else": 14 }] }] }, 2] } },
+          "agency": { "type": "string", "title": "Agency" }
+        },
+        "if": { "properties": { "contract": { "const": "contractor" } }, "required": ["contract"] },
+        "then": { "required": ["agency"] },
+        "else": { "required": ["startDate", "monthlySalary"] }
+      },
+      "dependents": {
+        "type": "array",
+        "title": "Dependents",
+        "maxItems": 10,
+        "items": {
+          "type": "object",
+          "required": ["name", "relationship"],
+          "properties": {
+            "name": { "type": "string", "title": "Name" },
+            "relationship": { "type": "string", "title": "Relationship", "enum": ["spouse", "child", "other"] },
+            "age": { "type": "integer", "title": "Age", "minimum": 0, "maximum": 120 },
+            "covered": { "type": "boolean", "title": "Covered by plan", "default": true }
+          }
+        }
+      },
+      "plan": { "type": "string", "title": "Health plan", "oneOf": [{ "const": "basic", "title": "Basic" }, { "const": "plus", "title": "Plus" }, { "const": "premium", "title": "Premium" }] },
+      "coveredDependents": { "type": "integer", "title": "Covered dependents", "x-computed": { "count": { "path": "/dependents/*/covered", "filter": { "ref": "0" } } } },
+      "monthlyCost": {
+        "type": "number",
+        "title": "Monthly cost",
+        "x-computed": {
+          "add": [
+            { "lookup": { "table": { "basic": 0, "plus": 40, "premium": 95 }, "keys": [{ "ref": "/plan" }], "default": 0 } },
+            { "mul": [{ "ref": "/coveredDependents" }, { "lookup": { "table": { "basic": 15, "plus": 25, "premium": 45 }, "keys": [{ "ref": "/plan" }], "default": 0 } }] }
+          ]
+        }
+      }
+    },
+    "x-rules": [
+      {
+        "id": "start-after-birth",
+        "when": { "all": [{ "ref": "/person/birthDate" }, { "ref": "/employment/startDate" }] },
+        "assert": { "compare": [{ "ref": "/employment/startDate" }, ">", { "ref": "/person/birthDate" }] },
+        "message": "The start date must be after the birth date.",
+        "path": "0/employment/startDate"
+      }
+    ]
+  },
+  "uiSchema": {
+    "type": "Categorization",
+    "options": { "variant": "stepper" },
+    "elements": [
+      { "type": "Category", "label": "Personal", "options": { "icon": "user" }, "elements": [
+        { "type": "HorizontalLayout", "elements": [
+          { "type": "Control", "scope": "#/properties/person/properties/firstName" },
+          { "type": "Control", "scope": "#/properties/person/properties/lastName" }
+        ] },
+        { "type": "Control", "scope": "#/properties/person/properties/fullName" },
+        { "type": "Control", "scope": "#/properties/person/properties/email" },
+        { "type": "Control", "scope": "#/properties/person/properties/birthDate" }
+      ] },
+      { "type": "Category", "label": "Employment", "options": { "icon": "briefcase" }, "elements": [
+        { "type": "Control", "scope": "#/properties/employment/properties/contract", "options": { "widget": "radio" } },
+        { "type": "Control", "scope": "#/properties/employment/properties/agency", "rule": { "effect": "SHOW", "condition": { "expr": { "compare": [{ "ref": "/employment/contract" }, "==", "contractor"] } } } },
+        { "type": "Group", "label": "Payroll", "rule": { "effect": "HIDE", "condition": { "expr": { "compare": [{ "ref": "/employment/contract" }, "==", "contractor"] } } }, "elements": [
+          { "type": "Control", "scope": "#/properties/employment/properties/startDate" },
+          { "type": "Control", "scope": "#/properties/employment/properties/monthlySalary" },
+          { "type": "Control", "scope": "#/properties/employment/properties/annualSalary" }
+        ] }
+      ] },
+      { "type": "Category", "label": "Family", "options": { "icon": "users" }, "elements": [
+        { "type": "Control", "scope": "#/properties/dependents", "options": { "detail": { "type": "HorizontalLayout", "elements": [
+          { "type": "Control", "scope": "#/properties/name" },
+          { "type": "Control", "scope": "#/properties/relationship" },
+          { "type": "Control", "scope": "#/properties/age" },
+          { "type": "Control", "scope": "#/properties/covered", "options": { "widget": "toggle" } }
+        ] } } }
+      ] },
+      { "type": "Category", "label": "Benefits", "options": { "icon": "heart-pulse" }, "elements": [
+        { "type": "Control", "scope": "#/properties/plan", "options": { "widget": "radio" } },
+        { "type": "Control", "scope": "#/properties/coveredDependents" },
+        { "type": "Control", "scope": "#/properties/monthlyCost" }
+      ] }
+    ]
+  }
+}

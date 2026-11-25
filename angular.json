@@ -123,13 +123,20 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "loader": { ".md": "text" },
+            "loader": {
+              ".md": "text"
+            },
             "browser": "projects/demo/src/main.ts",
             "tsConfig": "projects/demo/tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "projects/demo/public"
+              },
+              {
+                "glob": "*.manifest.json",
+                "input": "projects/hakistack/formspec/examples",
+                "output": "formspec-examples"
               }
             ],
             "styles": [
@@ -174,6 +181,50 @@
             }
           },
           "defaultConfiguration": "development"
+        }
+      }
+    },
+    "@hakistack/formspec-angular": {
+      "projectType": "library",
+      "root": "projects/hakistack/formspec-angular",
+      "sourceRoot": "projects/hakistack/formspec-angular",
+      "prefix": "fs",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": {
+            "project": "projects/hakistack/formspec-angular/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/hakistack/formspec-angular/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/hakistack/formspec-angular/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/hakistack/formspec-angular/tsconfig.spec.json",
+            "include": [
+              "src/**/*.spec.ts",
+              "forms/**/*.spec.ts",
+              "daisyui/**/*.spec.ts",
+              "builder/**/*.spec.ts"
+            ]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/hakistack/formspec-angular/**/*.ts",
+              "projects/hakistack/formspec-angular/**/*.html"
+            ]
+          }
         }
       }
     }

@@ -1,2 +1,4 @@
 projects/shared-demos/platform/api/api-manifest.generated.ts
 projects/shared-demos/platform/api/api-manifest.i18n.generated.ts
+projects/shared-demos/platform/api/api-manifest.formspec.generated.ts
+projects/shared-demos/platform/api/api-manifest.formspec-angular.generated.ts

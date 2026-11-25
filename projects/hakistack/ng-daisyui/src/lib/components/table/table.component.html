@@ -40,15 +40,15 @@
 <ng-template #headerCellTpl let-column let-resizable="resizable">
   <div class="flex items-center justify-between gap-2">
     <div
-      class="hover:bg-base-200 -mx-1 -my-2 flex flex-1 cursor-pointer items-center gap-1 rounded px-1 py-2"
+      class="hk-th-trigger hover:bg-base-200 -mx-1 -my-2 flex flex-1 cursor-pointer items-center gap-1 rounded px-1 py-2"
       (click)="sort(column.field)"
       role="button"
       tabindex="0"
       (keydown.enter)="sort(column.field)"
       (keydown.space)="$event.preventDefault(); sort(column.field)"
     >
-      <span>{{ column.header }}</span>
-      <span class="text-sm opacity-70" aria-hidden="true">
+      <span class="hk-th-label">{{ column.header }}</span>
+      <span class="shrink-0 text-sm opacity-70" aria-hidden="true">
         @if (sortFieldSignal() === column.field) {
           @if (sortDirectionSignal() === 'Ascending') {
             <svg lucideArrowUp class="h-4 w-4"></svg>
@@ -354,59 +354,77 @@
   }
 </ng-template>
 
+<!-- Column widths shared by the virtual layout's header and body tables (fixed table layout) -->
+<ng-template #virtualColgroupTpl>
+  <colgroup>
+    @if (hasSelectionSignal()) {
+      <col [style.width.px]="virtualLeadColumnWidth" />
+    }
+    @if (hasStartActionsSignal()) {
+      <col [style.width.px]="virtualActionsColumnWidth(startActionListSignal().length)" />
+    }
+    @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
+      <col [style.width.px]="getColumnWidth(column.field)" [style.min-width.px]="column.minWidth" />
+    }
+    @if (hasEndActionsSignal()) {
+      <col [style.width.px]="virtualActionsColumnWidth(endActionListSignal().length)" />
+    }
+  </colgroup>
+</ng-template>
+
 <!-- <tfoot> rows for the virtual and grouped layouts (the CDK layout uses footer row defs).
      `lead` = one empty cell per utility column before the data columns. -->
 <ng-template #tfootRowsTpl let-lead="lead">
   @if (hasFooterRowsSignal()) {
     @for (footerRow of resolvedFooterRowsSignal(); track $index) {
-      <tr class="bg-base-200/50 font-semibold footer-row" [class]="footerRow.class ?? ''">
+      <tr role="row" class="bg-base-200/50 font-semibold footer-row" [class]="footerRow.class ?? ''">
         @for (slot of lead; track $index) {
-          <td></td>
+          <td role="cell"></td>
         }
         @if (footerRow.colspanCells) {
           @for (cell of footerRow.colspanCells; track $index) {
-            <td [attr.colspan]="cell.colspan" [class]="cell.class ?? ''" class="font-semibold">
+            <td role="cell" [attr.colspan]="cell.colspan" [class]="cell.class ?? ''" class="font-semibold">
               {{ getColspanCellValue(cell) }}
             </td>
           }
         } @else {
-          @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
-            <td class="font-semibold">
+          @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
+            <td role="cell" class="font-semibold">
               {{ getFooterRowCellValue(footerRow, column) }}
             </td>
           }
         }
         @if (hasEndActionsSignal()) {
-          <td></td>
+          <td role="cell"></td>
         }
       </tr>
     }
   } @else {
-    <tr class="bg-base-200/50 font-semibold footer-row">
+    <tr role="row" class="bg-base-200/50 font-semibold footer-row">
       @for (slot of lead; track $index) {
-        <td></td>
+        <td role="cell"></td>
       }
-      @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
-        <td class="font-semibold">
+      @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
+        <td role="cell" class="font-semibold">
           @if (column.footer) {
             {{ getFooterValue(column) }}
           }
         </td>
       }
       @if (hasEndActionsSignal()) {
-        <td></td>
+        <td role="cell"></td>
       }
     </tr>
   }
   @for (tpl of footerTemplateDirectives(); track $index) {
-    <tr class="bg-base-200/50 footer-template-row">
-      <td [attr.colspan]="totalColumnsCountSignal()">
+    <tr role="row" class="bg-base-200/50 footer-template-row">
+      <td role="cell" [attr.colspan]="totalColumnsCountSignal()">
         <ng-container
           *ngTemplateOutlet="
             tpl.templateRef;
             context: {
               $implicit: displayDataSignal(),
-              columns: orderedColumnDefsSignal(),
+              columns: visibleColumnDefsSignal(),
               totalColumns: totalColumnsCountSignal(),
             }
           "
@@ -622,80 +640,123 @@
 
   <!-- Table Scroll Container (only when we have data and no error/loading) -->
   @if (!loading() && !hasErrorSignal() && !isEmptySignal() && isVirtualScrollSignal()) {
-    <!-- Virtual Scroll Mode — Header outside viewport for sticky behavior -->
-    <div class="virtual-scroll-container">
-      <table class="table virtual-scroll-table virtual-scroll-header-table w-full">
-        <thead>
-          <tr>
-            @if (hasSelectionSignal()) {
-              <th class="w-8 px-4" [class.sticky-start]="stickySelectionSignal()">
-                <ng-container *ngTemplateOutlet="selectAllTpl" />
-              </th>
-            }
-            @if (hasStartActionsSignal()) {
-              <th class="text-center" [class.sticky-start]="stickyActionsSignal()">{{ startActionsLabelSignal() }}</th>
-            }
-            @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
-              <th
-                [attr.aria-sort]="ariaSort(column.field)"
-                class="relative transition-colors duration-200 select-none"
-                [class.sticky-start]="isStickyStart(column.field)"
-                [class.sticky-end]="isStickyEnd(column.field)"
-                [style.width.px]="getColumnWidth(column.field)"
-                [style.min-width.px]="column.minWidth"
-                [style.max-width.px]="column.maxWidth"
-              >
-                <ng-container *ngTemplateOutlet="headerCellTpl; context: { $implicit: column, resizable: true }" />
-              </th>
-            }
-            @if (hasEndActionsSignal()) {
-              <th class="text-center" [class.sticky-end]="stickyActionsSignal()">{{ endActionsLabelSignal() }}</th>
-            }
-          </tr>
-        </thead>
-      </table>
-      <cdk-virtual-scroll-viewport
-        [itemSize]="virtualScrollItemHeightSignal()"
-        [style.height]="virtualScrollViewportHeightSignal()"
-        class="overflow-auto"
-        tabindex="0"
-      >
-        <table class="table virtual-scroll-table virtual-scroll-body-table w-full">
-          <tbody>
+    <!-- Virtual Scroll Mode. The container is the scrolling element (cdkVirtualScrollingElement): the header table
+         sits in it above the viewport and sticks to the top, and scrolls sideways with the body. Both tables share
+         one <colgroup> and fixed layout so their columns line up. Rows have a fixed height (itemSize), so cells
+         stay on one line and truncate. The container is also the ARIA table/grid (the two <table>s are
+         presentational, so header and body cells form one structure) and the keyboard focus target: with
+         keyboard navigation it points aria-activedescendant at the active cell, like the CDK layout. -->
+    <div
+      #virtualGrid
+      cdkVirtualScrollingElement
+      class="virtual-scroll-container"
+      [style.height]="virtualScrollViewportHeightSignal()"
+      [attr.role]="enableKeyboardNavSignal() ? 'grid' : 'table'"
+      tabindex="0"
+      [attr.aria-activedescendant]="enableKeyboardNavSignal() ? getActiveCellId() : null"
+      [attr.aria-rowcount]="virtualAriaRowCountSignal()"
+      [attr.aria-colcount]="virtualColumnCountSignal()"
+    >
+      <div class="virtual-scroll-header" [style.min-width.px]="virtualTableMinWidthSignal()">
+        <table class="table virtual-scroll-table virtual-scroll-header-table" role="presentation">
+          <ng-container *ngTemplateOutlet="virtualColgroupTpl" />
+          <thead role="rowgroup">
+            <tr role="row" aria-rowindex="1">
+              @if (hasSelectionSignal()) {
+                <th role="columnheader" class="px-4" [class.sticky-start]="stickySelectionSignal()">
+                  <ng-container *ngTemplateOutlet="selectAllTpl" />
+                </th>
+              }
+              @if (hasStartActionsSignal()) {
+                <th role="columnheader" class="text-center" [class.sticky-start]="stickyActionsSignal()">
+                  {{ startActionsLabelSignal() }}
+                </th>
+              }
+              @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
+                <th
+                  role="columnheader"
+                  [attr.aria-sort]="ariaSort(column.field)"
+                  class="relative transition-colors duration-200 select-none"
+                  [class.sticky-start]="isStickyStart(column.field)"
+                  [class.sticky-end]="isStickyEnd(column.field)"
+                >
+                  <ng-container *ngTemplateOutlet="headerCellTpl; context: { $implicit: column, resizable: true }" />
+                </th>
+              }
+              @if (hasEndActionsSignal()) {
+                <th role="columnheader" class="text-center" [class.sticky-end]="stickyActionsSignal()">{{ endActionsLabelSignal() }}</th>
+              }
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <cdk-virtual-scroll-viewport [itemSize]="virtualScrollItemHeightSignal()" class="virtual-scroll-viewport">
+        <table
+          class="table virtual-scroll-table virtual-scroll-body-table"
+          role="presentation"
+          [style.min-width.px]="virtualTableMinWidthSignal()"
+        >
+          <ng-container *ngTemplateOutlet="virtualColgroupTpl" />
+          <tbody role="rowgroup">
             <tr
-              *cdkVirtualFor="let row of displayDataSignal()"
+              *cdkVirtualFor="let row of displayDataSignal(); let rowIndex = index"
+              role="row"
+              [attr.aria-rowindex]="rowIndex + 2"
               [style.height.px]="virtualScrollItemHeightSignal()"
               class="hover:bg-base-50 transition-colors duration-200"
               [class]="isSelectedBgClass(row)"
               [class.master-detail-selected]="isMasterDetailSelected(row)"
               [class.cursor-pointer]="hasMasterDetailSignal() || selectableRowsSignal()"
+              [attr.aria-selected]="enableKeyboardNavSignal() && hasSelectionSignal() ? isSelected(row) : null"
               (click)="onRowClick(row)"
             >
               @if (hasSelectionSignal()) {
-                <td class="w-8 px-4" [class.sticky-start]="stickySelectionSignal()">
+                <td
+                  [attr.role]="enableKeyboardNavSignal() ? 'gridcell' : 'cell'"
+                  class="px-4"
+                  [class.sticky-start]="stickySelectionSignal()"
+                  [class.active-cell]="enableKeyboardNavSignal() && isActiveCell(rowIndex, 0)"
+                  [id]="enableKeyboardNavSignal() ? getCellId(rowIndex, 0) : null"
+                  (click)="onCellClick(rowIndex, 0)"
+                >
                   <ng-container *ngTemplateOutlet="rowCheckboxTpl; context: { $implicit: row }" />
                 </td>
               }
               @if (hasStartActionsSignal()) {
-                <td class="text-center" [class.sticky-start]="stickyActionsSignal()">
+                <td
+                  [attr.role]="enableKeyboardNavSignal() ? 'gridcell' : 'cell'"
+                  class="text-center"
+                  [class.sticky-start]="stickyActionsSignal()"
+                  [class.active-cell]="enableKeyboardNavSignal() && isActiveCell(rowIndex, virtualDataColOffsetSignal() - 1)"
+                  [id]="enableKeyboardNavSignal() ? getCellId(rowIndex, virtualDataColOffsetSignal() - 1) : null"
+                  (click)="onCellClick(rowIndex, virtualDataColOffsetSignal() - 1)"
+                >
                   <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: row, actions: startActionListSignal() }" />
                 </td>
               }
-              @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+              @for (column of visibleColumnDefsSignal(); track trackByField($index, column); let colIdx = $index) {
                 <td
+                  [attr.role]="enableKeyboardNavSignal() ? 'gridcell' : 'cell'"
                   class="transition-colors duration-200"
                   [class.sticky-start]="isStickyStart(column.field)"
                   [class.sticky-end]="isStickyEnd(column.field)"
-                  [style.width.px]="getColumnWidth(column.field)"
-                  [style.min-width.px]="column.minWidth"
-                  [style.max-width.px]="column.maxWidth"
+                  [class.active-cell]="enableKeyboardNavSignal() && isActiveCell(rowIndex, colIdx + virtualDataColOffsetSignal())"
+                  [id]="enableKeyboardNavSignal() ? getCellId(rowIndex, colIdx + virtualDataColOffsetSignal()) : null"
                   [style.padding-left.px]="isTreeTableSignal() && isTreeColumn(column.field) ? getRowIndentPadding(row) : null"
+                  (click)="onCellClick(rowIndex, colIdx + virtualDataColOffsetSignal())"
                 >
                   <ng-container *ngTemplateOutlet="dataCellTpl; context: { $implicit: row, column: column }" />
                 </td>
               }
               @if (hasEndActionsSignal()) {
-                <td class="text-center" [class.sticky-end]="stickyActionsSignal()">
+                <td
+                  [attr.role]="enableKeyboardNavSignal() ? 'gridcell' : 'cell'"
+                  class="text-center"
+                  [class.sticky-end]="stickyActionsSignal()"
+                  [class.active-cell]="enableKeyboardNavSignal() && isActiveCell(rowIndex, virtualColumnCountSignal() - 1)"
+                  [id]="enableKeyboardNavSignal() ? getCellId(rowIndex, virtualColumnCountSignal() - 1) : null"
+                  (click)="onCellClick(rowIndex, virtualColumnCountSignal() - 1)"
+                >
                   <ng-container *ngTemplateOutlet="actionsTpl; context: { $implicit: row, actions: endActionListSignal() }" />
                 </td>
               }
@@ -703,7 +764,7 @@
           </tbody>
           <!-- Virtual Scroll Footer -->
           @if (hasFooterSignal()) {
-            <tfoot>
+            <tfoot role="rowgroup">
               <ng-container *ngTemplateOutlet="tfootRowsTpl; context: { lead: virtualLeadCellsSignal() }" />
             </tfoot>
           }
@@ -731,7 +792,7 @@
             @if (hasStartActionsSignal()) {
               <th class="text-center">{{ startActionsLabelSignal() }}</th>
             }
-            @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+            @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
               <th [attr.aria-sort]="ariaSort(column.field)" class="relative transition-colors duration-200 select-none">
                 <ng-container *ngTemplateOutlet="headerCellTpl; context: { $implicit: column, resizable: false }" />
               </th>
@@ -768,7 +829,7 @@
                     <span class="badge badge-sm badge-neutral">{{ displayRow.group.rows.length }}</span>
                     @if (hasGroupCaptionAggregatesSignal()) {
                       <span class="ml-2 text-base-content/70 text-sm font-normal flex items-center gap-3">
-                        @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+                        @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
                           @let captionVal = getGroupCaptionValue(displayRow.group, column.field);
                           @if (captionVal) {
                             <span class="group-caption-aggregate">{{ captionVal }}</span>
@@ -807,7 +868,7 @@
                     />
                   </td>
                 }
-                @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+                @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
                   <td>
                     <ng-container *ngTemplateOutlet="dataCellTpl; context: { $implicit: displayRow.row, column: column }" />
                   </td>
@@ -841,7 +902,7 @@
                     }
                   } @else {
                     <!-- Column-aligned multi-row group footer -->
-                    @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+                    @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
                       <td class="text-sm text-base-content/70 font-medium">
                         {{ getGroupFooterRowCellValue(displayRow.group, displayRow.footerRowIndex, column) }}
                       </td>
@@ -856,7 +917,7 @@
                 <tr class="bg-base-200/30 group-footer-row" [attr.data-group-depth]="displayRow.depth">
                   <td [attr.colspan]="displayedColumnsSignal().length" class="py-1 px-4">
                     <div class="flex items-center gap-4 text-sm text-base-content/70" [style.padding-left.rem]="displayRow.depth * 1.25">
-                      @for (column of orderedColumnDefsSignal(); track trackByField($index, column)) {
+                      @for (column of visibleColumnDefsSignal(); track trackByField($index, column)) {
                         @if (getGroupAggregateValue(displayRow.group, column.field)) {
                           <span class="font-medium">{{ column.header }}: {{ getGroupAggregateValue(displayRow.group, column.field) }}</span>
                         }
@@ -966,7 +1027,7 @@
         }
 
         <!-- Data Columns -->
-        @for (column of orderedColumnDefsSignal(); track trackByField($index, column); let colIdx = $index) {
+        @for (column of visibleColumnDefsSignal(); track trackByField($index, column); let colIdx = $index) {
           <ng-container [cdkColumnDef]="column.field">
             <!-- Sortable Column Header -->
             <th
@@ -1150,7 +1211,7 @@
               <ng-container
                 *ngTemplateOutlet="
                   tpl.templateRef;
-                  context: { $implicit: displayDataSignal(), columns: orderedColumnDefsSignal(), totalColumns: totalColumnsCountSignal() }
+                  context: { $implicit: displayDataSignal(), columns: visibleColumnDefsSignal(), totalColumns: totalColumnsCountSignal() }
                 "
               />
             </td>

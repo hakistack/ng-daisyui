@@ -27,7 +27,7 @@ Each fix has a spec that fails without it.
 | `hk-tree` | `role="tree"` moved off the host (filter input no longer inside); `aria-level`/`setsize`/`posinset`; `aria-checked` (incl. `mixed`) in checkbox mode; single default tab stop; inner toggle/checkbox removed from tab order | `tree.component.spec.ts` |
 | `hk-command-palette` | APG combobox: `role=combobox`, `aria-controls`, `aria-activedescendant`, `listbox` / `group` / `option`, named `<dialog>` | `command-palette.component.spec.ts` (new) |
 | `hk-notification-host` | One named polite region; `role="alert"` removed from items/panels; severity prefix read before the title | `notification-host.component.spec.ts` (new) |
-| `hk-table` | `aria-sort` on `th` in virtual, grouped and CDK layouts; sort trigger `role="button"`, Space no longer scrolls | `table.component.spec.ts` |
+| `hk-table` | `aria-sort` on `th` in virtual, grouped and CDK layouts; sort trigger `role="button"`, Space no longer scrolls. Virtual layout: header and body form one ARIA table/grid (`aria-rowcount`, `aria-rowindex`, `aria-colcount`) on the scrolling container, with the same `aria-activedescendant` keyboard grid as the CDK layout | `table.component.spec.ts`, `table.layouts.spec.ts` |
 | `hk-select` | Space types in the search box; placeholder no longer overrides `<label for>` | `select.component.spec.ts` |
 | `hk-timepicker` | Focus restored to the field on close; false `aria-modal` removed; out-of-range values disabled | `timepicker.component.spec.ts` |
 | `hk-datepicker` | Week numbers rendered as `rowheader`s with a localisable label | `datepicker.component.spec.ts` |

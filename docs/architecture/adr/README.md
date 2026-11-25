@@ -15,3 +15,4 @@ that were weighed and the consequences. A superseded record stays, with a pointe
 | [0008](0008-selective-ci.md) | Path-filtered CI jobs per product with one aggregate required check | Accepted |
 | [0009](0009-docs-app-and-demo-v4.md) | One docs app with product sections; demo-v4 stays as compatibility harness | Accepted |
 | [0010](0010-peer-ranges-tested-majors.md) | Peer ranges are bound to the majors we test; `validate` rejects open-ended `>=` | Accepted, applied |
+| [0011](0011-formspec-product-and-rust-sharing.md) | formspec is a monorepo product (`npm-ts-library`); Rust shared via the Cargo workspace | Accepted |

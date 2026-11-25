@@ -47,6 +47,14 @@ export default tseslint.config(
     },
   },
   {
+    // @hakistack/formspec-angular is its own product with its own selector prefix (`fs-*`, `[fs*]`).
+    files: ['projects/hakistack/formspec-angular/**/*.ts'],
+    rules: {
+      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: ['fs', 'test'], style: 'kebab-case' }],
+      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: ['fs'], style: 'camelCase' }],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     rules: {

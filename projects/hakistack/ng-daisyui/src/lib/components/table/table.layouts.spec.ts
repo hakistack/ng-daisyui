@@ -1,5 +1,7 @@
 import { Component, input } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { HkCellTemplateDirective } from './table-cell-template.directive';
 import { TableComponent } from './table.component';
@@ -26,7 +28,7 @@ const ROWS: Row[] = [
 @Component({
   imports: [TableComponent, HkCellTemplateDirective],
   template: `
-    <hk-table [config]="config()" [data]="rows">
+    <hk-table [config]="config()" [data]="rows()">
       <ng-template hkCellTemplate="name" let-row>
         <strong class="custom-name">{{ row.name }}!</strong>
       </ng-template>
@@ -35,7 +37,7 @@ const ROWS: Row[] = [
 })
 class HostComponent {
   readonly config = input.required<FieldConfiguration<Row>>();
-  readonly rows = ROWS;
+  readonly rows = input<Row[]>(ROWS);
 }
 
 type Layout = 'cdk' | 'grouped' | 'virtual';
@@ -55,9 +57,10 @@ function build(layout: Layout, extra: Partial<Parameters<typeof createTable<Row>
   );
 }
 
-function render(config: FieldConfiguration<Row>): { fixture: ComponentFixture<HostComponent>; el: HTMLElement } {
+function render(config: FieldConfiguration<Row>, rows?: Row[]): { fixture: ComponentFixture<HostComponent>; el: HTMLElement } {
   const fixture = TestBed.createComponent(HostComponent);
   fixture.componentRef.setInput('config', config);
+  if (rows) fixture.componentRef.setInput('rows', rows);
   fixture.detectChanges();
   return { fixture, el: fixture.nativeElement as HTMLElement };
 }
@@ -187,6 +190,144 @@ describe('TableComponent layouts', () => {
         fixture.detectChanges();
       }
       expect(grid(a.el).getAttribute('aria-activedescendant')).not.toBe(grid(b.el).getAttribute('aria-activedescendant'));
+    });
+  });
+
+  describe('virtual layout', () => {
+    const MANY: Row[] = Array.from({ length: 200 }, (_, i) => ({ id: i + 1, name: `Person ${i + 1}`, team: i % 2 ? 'A' : 'B' }));
+
+    // jsdom has no layout: give the scrolling element a height so CDK renders rows (itemHeight 40 → ~10 rows + buffer).
+    let restoreDom: () => void;
+    beforeEach(() => {
+      const original = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!;
+      Object.defineProperty(Element.prototype, 'clientHeight', {
+        configurable: true,
+        get(this: Element) {
+          return this.classList.contains('virtual-scroll-container') ? 400 : original.get!.call(this);
+        },
+      });
+      // jsdom implements neither; the keyboard grid scrolls the active cell into view.
+      const { scrollIntoView, scrollTo } = Element.prototype;
+      Element.prototype.scrollIntoView = vi.fn();
+      Element.prototype.scrollTo = vi.fn() as unknown as Element['scrollTo'];
+      restoreDom = () => {
+        Object.defineProperty(Element.prototype, 'clientHeight', original);
+        Element.prototype.scrollIntoView = scrollIntoView;
+        Element.prototype.scrollTo = scrollTo;
+      };
+    });
+    afterEach(() => restoreDom());
+
+    async function renderVirtual(extra: Parameters<typeof build>[1] = {}, rows?: Row[]) {
+      const result = render(build('virtual', extra), rows);
+      await result.fixture.whenStable();
+      result.fixture.detectChanges();
+      return result;
+    }
+
+    function container(el: HTMLElement): HTMLElement {
+      return el.querySelector('.virtual-scroll-container')!;
+    }
+
+    it('is one ARIA table across the header and body tables', async () => {
+      const { el } = await renderVirtual();
+      const root = container(el);
+      expect(root.getAttribute('role')).toBe('table');
+      expect([...root.querySelectorAll('table')].every((t) => t.getAttribute('role') === 'presentation')).toBe(true);
+      // selection + start actions? (actions default to the end) + name + team + actions
+      expect(root.querySelectorAll('[role="columnheader"]').length).toBe(Number(root.getAttribute('aria-colcount')));
+      expect(root.getAttribute('aria-rowcount')).toBe(String(1 + ROWS.length));
+      const firstRow = root.querySelector('tbody [role="row"]')!;
+      expect(firstRow.getAttribute('aria-rowindex')).toBe('2');
+      expect(firstRow.querySelectorAll('[role="cell"]').length).toBe(Number(root.getAttribute('aria-colcount')));
+      // The container is the one scrolling element, so it is the tab stop (no focusable viewport inside the table).
+      expect(root.getAttribute('tabindex')).toBe('0');
+      expect(root.querySelector('cdk-virtual-scroll-viewport')?.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('gives the header and body tables the same column widths', async () => {
+      const { el } = await renderVirtual();
+      const [header, body] = [...container(el).querySelectorAll('table')];
+      const widths = (t: Element) => [...t.querySelectorAll('colgroup col')].map((c) => (c as HTMLElement).style.width);
+      expect(widths(header).length).toBe(Number(container(el).getAttribute('aria-colcount')));
+      expect(widths(body)).toEqual(widths(header));
+      // Same minimum width, so narrow containers scroll sideways instead of squeezing columns.
+      const headerWrap = container(el).querySelector<HTMLElement>('.virtual-scroll-header')!;
+      expect(parseInt(headerWrap.style.minWidth, 10)).toBeGreaterThan(0);
+      expect((body as HTMLElement).style.minWidth).toBe(headerWrap.style.minWidth);
+    });
+
+    it('leaves hidden columns out of the header, body and colgroup', async () => {
+      const { el } = await renderVirtual({ columnVisibility: { enabled: true, defaultVisible: ['name'] } });
+      const root = container(el);
+      const headers = [...root.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent?.trim());
+      expect(headers.some((h) => h?.includes('Name'))).toBe(true);
+      expect(headers.some((h) => h?.includes('Team'))).toBe(false);
+      const cells = [...root.querySelectorAll('tbody [role="row"]:first-child [role="cell"]')].map((c) => c.textContent?.trim());
+      expect(cells.length).toBe(Number(root.getAttribute('aria-colcount')));
+      expect(cells).not.toContain('B');
+    });
+
+    it('scrolls header and body in one element, so they move together', async () => {
+      const { el } = await renderVirtual();
+      const root = container(el);
+      expect(root.classList.contains('cdk-virtual-scrollable')).toBe(true);
+      expect(root.querySelector('.virtual-scroll-header')?.parentElement).toBe(root);
+      expect(root.querySelector('cdk-virtual-scroll-viewport')?.parentElement).toBe(root);
+    });
+
+    describe('keyboard grid', () => {
+      // After rendering, run the scroll-into-view frames at once, so none fires after the DOM stubs are restored.
+      function syncFrames(): void {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+          cb(0);
+          return 0;
+        });
+      }
+      afterEach(() => vi.restoreAllMocks());
+
+      it('makes the container the focusable grid and points aria-activedescendant at a rendered cell', async () => {
+        const { fixture, el } = await renderVirtual({ enableKeyboardNavigation: true });
+        syncFrames();
+        const grid = container(el);
+        expect(grid.getAttribute('role')).toBe('grid');
+        expect(grid.getAttribute('tabindex')).toBe('0');
+
+        grid.focus();
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+
+        const cell = document.getElementById(grid.getAttribute('aria-activedescendant')!);
+        expect(cell?.getAttribute('role')).toBe('gridcell');
+        expect(grid.contains(cell)).toBe(true);
+        expect(cell?.classList.contains('active-cell')).toBe(true);
+        // Row 1 (second data row), column 1 (the first data column after the selection column).
+        expect(cell?.closest('[role="row"]')?.getAttribute('aria-rowindex')).toBe('3');
+        expect(cell?.textContent).toContain('Bob');
+      });
+
+      it('moves focus to the grid when a cell is clicked', async () => {
+        const { fixture, el } = await renderVirtual({ enableKeyboardNavigation: true });
+        syncFrames();
+        const cell = container(el).querySelector<HTMLElement>('tbody [role="gridcell"]:nth-child(2)')!;
+        cell.click();
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(container(el));
+        expect(container(el).getAttribute('aria-activedescendant')).toBe(cell.id);
+      });
+
+      it('scrolls the viewport to a row that is not rendered yet', async () => {
+        const { fixture, el } = await renderVirtual({ enableKeyboardNavigation: true }, MANY);
+        const viewport = fixture.debugElement.query(By.directive(CdkVirtualScrollViewport)).injector.get(CdkVirtualScrollViewport);
+        const scrollToIndex = vi.spyOn(viewport, 'scrollToIndex');
+        syncFrames();
+        const grid = container(el);
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', ctrlKey: true, bubbles: true, cancelable: true }));
+        expect(scrollToIndex).toHaveBeenCalledWith(MANY.length - 1);
+        expect(grid.getAttribute('aria-rowcount')).toBe(String(1 + MANY.length));
+      });
     });
   });
 });

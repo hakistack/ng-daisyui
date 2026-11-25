@@ -22,9 +22,15 @@ describe('toWireValue', () => {
     expect(toWireValue('hi')).toEqual({ kind: 'string', value: 'hi' });
   });
 
-  it('collapses non-finite numbers to null', () => {
-    expect(toWireValue(NaN)).toEqual({ kind: 'null' });
-    expect(toWireValue(Infinity)).toEqual({ kind: 'null' });
+  it('keeps non-finite numbers as numbers (they cross as f64)', () => {
+    expect(toWireValue(NaN)).toEqual({ kind: 'number', value: NaN });
+    expect(toWireValue(Infinity)).toEqual({ kind: 'number', value: Infinity });
+  });
+
+  it('sends a Date as its timestamp, inside arrays too', () => {
+    const d = new Date(2026, 0, 1);
+    expect(toWireValue(d)).toEqual({ kind: 'number', value: d.getTime() });
+    expect(toWireValue([d])).toEqual({ kind: 'array', items: [{ kind: 'number', value: d.getTime() }] });
   });
 
   it('walks arrays recursively', () => {

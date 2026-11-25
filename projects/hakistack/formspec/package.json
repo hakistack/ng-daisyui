@@ -1,0 +1,53 @@
+{
+  "name": "@hakistack/formspec",
+  "version": "0.1.0",
+  "description": "Framework-agnostic schema forms engine: JSON Schema 2020-12 data contracts, JSON Forms-compatible UI schemas, safe declarative computed fields and rules, headless sessions.",
+  "author": "Hakistack",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakistack/ng-daisyui.git",
+    "directory": "projects/hakistack/formspec"
+  },
+  "homepage": "https://github.com/hakistack/ng-daisyui/tree/main/projects/hakistack/formspec#readme",
+  "bugs": {
+    "url": "https://github.com/hakistack/ng-daisyui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "forms",
+    "json-schema",
+    "json-forms",
+    "schema-forms",
+    "headless",
+    "form-engine",
+    "computed-fields",
+    "wasm"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "module": "./esm/index.js",
+  "types": "./esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./esm/index.d.ts",
+      "default": "./esm/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "esm",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@cfworker/json-schema": "4.1.6"
+  }
+}
