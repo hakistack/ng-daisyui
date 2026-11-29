@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (next: 0.4.0)
+## 0.4.0 — 2026-11-29
 
 Releases 0.2.0–0.3.0 were tagged without changelog entries; their changes are summarised in
 `git log v0.1.92..v0.3.0`. This section covers everything on `main` after `v0.3.0`.
