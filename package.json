@@ -32,7 +32,7 @@
     "build:libheif": "bash hakistack-engine/external/libheif-wasm/build.sh",
     "build:libheif:dev": "LIBHEIF_BUILD_PROFILE=dev bash hakistack-engine/external/libheif-wasm/build.sh",
     "build:docs": "ng build demo",
-    "vercel:build": "ng build demo --base-href=/ && npm --prefix projects/demo-v4 run build -- --base-href=/v4/ && node scripts/assemble-vercel.mjs",
+    "vercel:build": "npm run build:ui && ng build demo --base-href=/ && npm --prefix projects/demo-v4 run build -- --base-href=/v4/ && node scripts/assemble-vercel.mjs",
     "test": "ng test && npm run test:formspec",
     "test:ui": "ng test @hakistack/ng-daisyui && vitest run --config vitest.schematics.config.ts projects/hakistack/ng-daisyui",
     "test:i18n": "ng test @hakistack/i18n && vitest run --config vitest.schematics.config.ts projects/hakistack/i18n",
